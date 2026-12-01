@@ -18,8 +18,11 @@ runs:
     - name: Rosenweg-Pakete (GitHub Packages) fuer Gradle
       shell: bash
       run: |
-        mkdir -p ~/.gradle/init.d
-        cat > ~/.gradle/init.d/rosenweg-pakete.gradle <<'GRADLE'
+        # Eigene Runner setzen GRADLE_USER_HOME je Runner; Gradle liest init.d nur von dort, nicht
+        # aus ~/.gradle. Ohne diesen Pfad fehlt das Paket-Repo ("Could not find ch.rosenweg4303:...").
+        gradle_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+        mkdir -p "$gradle_home/init.d"
+        cat > "$gradle_home/init.d/rosenweg-pakete.gradle" <<'GRADLE'
         // Maven Central drosselt GitHub-Runner (HTTP 429), auch ueber den Umweg des Plugin-Portals.
         // Deshalb zuerst Google und Googles offizieller Maven-Central-Spiegel.
         def spiegel = { h ->
