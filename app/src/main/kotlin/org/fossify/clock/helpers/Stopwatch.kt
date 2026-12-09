@@ -13,6 +13,7 @@ import java.util.concurrent.CopyOnWriteArraySet
 
 private const val UPDATE_INTERVAL_MS = 100L
 
+@Suppress("TooManyFunctions")
 object Stopwatch {
     private var startTime = 0L
     private var accumulatedTime = 0L

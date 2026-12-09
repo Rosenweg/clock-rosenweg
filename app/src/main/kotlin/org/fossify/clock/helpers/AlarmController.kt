@@ -4,6 +4,7 @@ import org.fossify.clock.rosenweg.UhrLauf
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.text.format.DateUtils
 import org.fossify.clock.extensions.cancelAlarmClock
 import org.fossify.clock.extensions.dbHelper
 import org.fossify.clock.extensions.setupAlarmClock
@@ -158,7 +159,7 @@ class AlarmController(
      */
     fun snoozeAlarm(alarmId: Int, snoozeMinutes: Int, vonAnderem: Boolean = false) {
         if (!vonAnderem) {
-            val bis = System.currentTimeMillis() + snoozeMinutes * 60_000L
+            val bis = System.currentTimeMillis() + snoozeMinutes * DateUtils.MINUTE_IN_MILLIS
             UhrLauf.klingelnBeendet(context, alarmId, "schlummern", bis)
         }
         sendIntentToService(AlarmService.ACTION_STOP_ALARM, alarmId)

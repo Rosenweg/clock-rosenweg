@@ -1,5 +1,5 @@
 // detekt: Zahlen sind Fristen/Toleranzen; Zustaende kommen aus Speicher und Netz und werden geprueft.
-@file:Suppress("MagicNumber", "TooManyFunctions", "ReturnCount", "TooGenericExceptionCaught", "SwallowedException")
+@file:Suppress("MagicNumber", "TooManyFunctions", "CyclomaticComplexMethod", "ReturnCount", "TooGenericExceptionCaught", "SwallowedException")
 
 package org.fossify.clock.rosenweg
 
@@ -74,7 +74,7 @@ object UhrLauf {
     private fun JsonObject.text(k: String) = (this[k] as? JsonPrimitive)?.takeIf { it.isString }?.content
     private fun JsonObject.zahl(k: String) = (this[k] as? JsonPrimitive)?.longOrNull
 
-    private fun vorne(c: Context) = try {
+    private fun vorne() = try {
         ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
     } catch (e: Exception) {
         false
@@ -143,7 +143,7 @@ object UhrLauf {
                 if (rest <= 0) return   // laengst abgelaufen: hier nicht nachtraeglich klingeln
                 hand.post {
                     bus.post(TimerEvent.Start(id, rest))
-                    if (!vorne(c)) startTimerService(c)
+                    if (!vorne()) startTimerService(c)
                 }
             }
             "pausiert" -> {
@@ -212,7 +212,7 @@ object UhrLauf {
         hand.post {
             Stopwatch.uebernehmen(zustand, gesamt.coerceAtLeast(0), runde.coerceAtLeast(0), laps)
             // App im Hintergrund: Meldung der laufenden Stoppuhr wie beim eigenen Start
-            if (laeuft && !vorne(c)) startStopwatchService(c)
+            if (laeuft && !vorne()) startStopwatchService(c)
         }
     }
 
