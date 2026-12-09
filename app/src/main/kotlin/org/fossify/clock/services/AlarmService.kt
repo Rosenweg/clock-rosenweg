@@ -64,6 +64,12 @@ class AlarmService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action ?: ACTION_START_ALARM
         val alarmId = intent?.getIntExtra(ALARM_ID, -1) ?: -1
+        // Rosenweg: Abstellen geht immer, auch wenn der Wecker inzwischen geloescht ist (z. B. ein
+        // Einmal-Wecker, den ein anderes Geraet abgestellt hat) - sonst klingelt er unabstellbar weiter
+        if (action == ACTION_STOP_ALARM && alarmId != -1) {
+            stopActiveAlarm(alarmId)
+            return START_NOT_STICKY
+        }
         val newAlarm = applicationContext.dbHelper.getAlarmWithId(alarmId)
         if (alarmId == -1 || newAlarm == null) {
             stopSelfIfIdle()
