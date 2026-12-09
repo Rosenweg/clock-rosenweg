@@ -67,6 +67,8 @@ class UhrAblage(private val c: Context) : Ablage {
         const val EINSTELLUNG = "einstellung"
         const val STOPPUHR = "stoppuhr"
         private const val STOPPUHR_ID = "stoppuhr"
+        /** Ton-Datei und Anlegezeit unterscheiden sich je Geraet auch beim selben Timer ab Werk */
+        private val VERGLEICH_OHNE = setOf("erstellt", "ton")
         private const val EINSTELLUNG_ID = "uhr"
         /** Schluessel in den Einstellungen der App (Prefs von Fossify), die abgeglichen werden */
         private val EINSTELLUNG_SCHLUESSEL = listOf(
@@ -297,7 +299,7 @@ class UhrAblage(private val c: Context) : Ablage {
             if (neu <= 0) null else neu.toString().also { weckerPlanen(null, a.copy(id = neu)) }
         }
         WELTUHR -> weltuhrSetzen(id, daten)
-        TIMER -> {
+        TIMER -> werkTimerUebernehmen(daten) ?: run {
             val (titel, uri) = tonHier(daten)
             val t = Timer(
                 id = null,
@@ -317,6 +319,23 @@ class UhrAblage(private val c: Context) : Ablage {
         EINSTELLUNG -> EINSTELLUNG_ID.also { einstellungSetzen(daten) }
         STOPPUHR -> STOPPUHR_ID.also { UhrLauf.stoppuhrUebernehmen(c, daten) }
         else -> null
+    }
+
+    /**
+     * Kommt ein Timer, der genau wie der eigene Timer ab Werk aussieht (z.B. der 5-Minuten-Timer, auf
+     * einem anderen Geraet gestartet): den eigenen nehmen statt einen zweiten gleichen anzulegen.
+     */
+    private fun werkTimerUebernehmen(daten: JsonObject): String? {
+        val ohneLauf = JsonObject(daten - "lauf")
+        val id = Werk.ids(c, TIMER).firstOrNull { id ->
+            c.timerDb.getTimer(id)?.let { t ->
+                abWerk(TIMER, id, timerDaten(t)) &&
+                    JsonObject(timerDaten(t) - VERGLEICH_OHNE) == JsonObject(ohneLauf - VERGLEICH_OHNE)
+            } == true
+        } ?: return null
+        Werk.vergessen(c, TIMER, id)
+        UhrLauf.timerUebernehmen(c, id, daten["lauf"] as? JsonObject)
+        return id.toString()
     }
 
     override fun aendern(art: String, lokalId: String, daten: JsonObject): Boolean = when (art) {

@@ -22,6 +22,7 @@ import org.fossify.clock.extensions.alarmController
 import org.fossify.clock.extensions.dbHelper
 import org.fossify.clock.extensions.hideNotification
 import org.fossify.clock.extensions.setupAlarmClock
+import org.fossify.clock.services.startStopwatchService
 import org.fossify.clock.services.startTimerService
 import org.fossify.clock.extensions.timerDb
 import org.fossify.clock.helpers.Stopwatch
@@ -102,10 +103,14 @@ object UhrLauf {
     private fun nah(x: Long?, y: Long?) = x != null && y != null && kotlin.math.abs(x - y) < TOLERANZ_MS
 
     /** App.kt: Timer gestartet (auch fortgesetzt) mit [restMs]. */
-    fun timerGestartet(c: Context, id: Int, restMs: Long) = timerMerken(c, id, buildJsonObject {
-        put("zustand", "laeuft")
-        put("ende", sekunde(jetzt() + restMs))
-    })
+    fun timerGestartet(c: Context, id: Int, restMs: Long) {
+        // Ein Timer ab Werk, der gestartet wird, gehoert ab jetzt der Person (sonst liefe er nur hier)
+        if (id in Werk.ids(c, UhrAblage.TIMER)) Werk.vergessen(c, UhrAblage.TIMER, id)
+        timerMerken(c, id, buildJsonObject {
+            put("zustand", "laeuft")
+            put("ende", sekunde(jetzt() + restMs))
+        })
+    }
 
     fun timerPausiert(c: Context, id: Int, restMs: Long) = timerMerken(c, id, buildJsonObject {
         put("zustand", "pausiert")
@@ -204,7 +209,11 @@ object UhrLauf {
         val laeuft = zustand == Stopwatch.State.RUNNING
         val gesamt = if (laeuft) wand - (d.zahl("null") ?: wand) else d.zahl("gesamt") ?: 0
         val runde = if (laeuft) wand - (d.zahl("runde_null") ?: wand) else d.zahl("runde") ?: 0
-        hand.post { Stopwatch.uebernehmen(zustand, gesamt.coerceAtLeast(0), runde.coerceAtLeast(0), laps) }
+        hand.post {
+            Stopwatch.uebernehmen(zustand, gesamt.coerceAtLeast(0), runde.coerceAtLeast(0), laps)
+            // App im Hintergrund: Meldung der laufenden Stoppuhr wie beim eigenen Start
+            if (laeuft && !vorne(c)) startStopwatchService(c)
+        }
     }
 
     /** Geteiltes Telefon, Abmelden: Lauf, Stoppuhr und Klingeln der Person vergessen. */
