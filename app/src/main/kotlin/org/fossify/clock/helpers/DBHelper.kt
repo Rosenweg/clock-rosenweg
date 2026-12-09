@@ -110,7 +110,8 @@ class DBHelper private constructor(
     }
 
     fun deleteAlarms(alarms: ArrayList<Alarm>) {
-        alarms.filter { it.isEnabled }.forEach {
+        // Rosenweg: auch ausgeschaltete - ein geschlummerter Einmal-Wecker ist aus, klingelt aber noch einmal
+        alarms.forEach {
             context.cancelAlarmClock(it)
         }
 

@@ -387,6 +387,11 @@ class UhrAblage(private val c: Context) : Ablage {
     override fun loeschen(art: String, lokalId: String) {
         when (art) {
             WECKER -> lokalId.toIntOrNull()?.let { id ->
+                // Auf einem anderen Geraet geloescht (z. B. Einmal-Wecker abgestellt): klingelt er hier
+                // gerade, hier ebenfalls beenden; ein geschlummerter klingelt nicht mehr (deleteAlarms)
+                if (org.fossify.clock.services.AlarmService.klingelt == id) {
+                    c.alarmController.stopAlarm(id, vonAnderem = true)
+                }
                 c.dbHelper.getAlarmWithId(id)?.let { c.dbHelper.deleteAlarms(arrayListOf(it)) }
             }
             WELTUHR -> lokalId.toIntOrNull()?.let { id ->

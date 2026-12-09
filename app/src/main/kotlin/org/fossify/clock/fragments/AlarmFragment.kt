@@ -196,6 +196,12 @@ class AlarmFragment : Fragment(), ToggleAlarmInterface {
         }
     }
 
+    override fun alarmRepeatChanged(alarm: Alarm) {
+        alarms.firstOrNull { it.id == alarm.id }?.days = alarm.days
+        checkAlarmState(alarm)
+        requireContext().updateWidgets()
+    }
+
     private fun checkAlarmState(alarm: Alarm) {
         val activity = activity as? MainActivity ?: return
         if (alarm.isEnabled) {
