@@ -216,6 +216,13 @@ class UhrAblage(private val c: Context) : Ablage {
         teile.getOrNull(0)?.toIntOrNull()?.let { id -> id to (teile.getOrNull(1) ?: "") }
     }.toMap()
 
+    /** Wecker muessen auf allen Geraeten gleich sein, auch die Beispielwecker (Stefan 09.12.2026) */
+    override val ueberallGleich = setOf(WECKER)
+
+    override fun werkseitigeAnnehmen(art: String, lokalId: String) {
+        lokalId.toIntOrNull()?.let { Werk.vergessen(c, art, it) }
+    }
+
     override fun werkseitige(art: String): List<String> = when (art) {
         WECKER -> c.dbHelper.getAlarms().filter { abWerk(WECKER, it.id, weckerDaten(it)) }.map { it.id.toString() }
         TIMER -> c.timerDb.getTimers().filter { t -> t.id?.let { abWerk(TIMER, it, timerDaten(t)) } == true }

@@ -45,6 +45,10 @@ class AbgleicherTest {
         }
 
         override fun werkseitige(art: String) = if (art == "wecker") werk.filter { it in wecker } else emptyList()
+        override val ueberallGleich = setOf("wecker")
+        override fun werkseitigeAnnehmen(art: String, lokalId: String) {
+            werk.remove(lokalId)
+        }
     }
 
     private fun an(version: Long, vararg e: Eintrag) = Antwort(version, eintraege = e.toList())
@@ -178,6 +182,29 @@ class AbgleicherTest {
         assertTrue(a.werkseitigeEntfernen(oben))
         a.uebernehmen(Stand(), oben)
         assertEquals(listOf(600, 300), s.wecker.values.map { it["zeit"]!!.jsonPrimitive.int })
+    }
+
+    @Test
+    fun werksWeckerEinmalInsKontoSonstWeg() {
+        // Geraet A, Konto leer: die Beispielwecker gehen einmal hoch
+        val s = Speicher()
+        val a = abgleicher(s)
+        s.wecker["1"] = w(420, an = false)
+        s.wecker["2"] = w(540, an = false)
+        s.werk.addAll(listOf("1", "2"))
+        assertFalse(a.werkAbgleichen(Stand()))
+        val hoch = a.hochzuladen(a.erkennen(Stand()))
+        assertEquals(listOf(420, 540), hoch.map { it.daten!!["zeit"]!!.jsonPrimitive.int })
+        // Geraet B, schon abgeglichen, Konto hat jetzt Wecker: eigene Beispielwecker weg
+        val b = Speicher()
+        val ab = abgleicher(b)
+        b.wecker["1"] = w(420, an = false)
+        b.werk.add("1")
+        b.naechste = 2
+        val oben = an(2, Eintrag("wecker", "x", 500, daten = w(420, an = false), version = 2))
+        val (stand, _) = ab.uebernehmen(Stand(), oben)
+        assertTrue(ab.werkAbgleichen(stand))
+        assertEquals(listOf("2"), b.wecker.keys.toList())
     }
 
     @Test

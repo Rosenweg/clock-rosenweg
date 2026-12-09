@@ -271,6 +271,8 @@ object UhrAbgleich {
 
         // Lokale Aenderungen erkennen und hochladen; ohne vorheriges Holen auch ohne Aenderungen
         // (PUT liefert alles seit der letzten Version mit)
+        // Wecker ab Werk: auf allen Geraeten gleich (Stefan 09.12.2026)
+        lokalGeaendert = mitUebernahme { ab.werkAbgleichen(g.stand) } || lokalGeaendert
         var stand = ab.erkennen(g.stand)
         val hoch = ab.hochzuladen(stand)
         if (hoch.isNotEmpty() || !holenZuerst) {
