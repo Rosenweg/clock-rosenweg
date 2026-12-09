@@ -1,5 +1,6 @@
 package org.fossify.clock.fragments
 
+import androidx.core.view.isVisible
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
@@ -280,12 +281,23 @@ class StopwatchFragment : Fragment() {
             // We just update the list everytime for simplicity.
             // dafa9e0ad88fdf77c19b91caec0683a3a87b8f50 would be more efficient.
             updateLaps()
+            rundenSichtbarHalten()
         }
 
         override fun onStateChanged(state: Stopwatch.State) {
             updateIcons(state)
             binding.stopwatchLap.beVisibleIf(state == Stopwatch.State.RUNNING)
             binding.stopwatchReset.beVisibleIf(state != Stopwatch.State.STOPPED)
+            rundenSichtbarHalten()
+        }
+    }
+
+    /** Rosenweg: Runden koennen auch von einem anderen Geraet kommen (Abgleich) - Liste dann zeigen */
+    private fun rundenSichtbarHalten() {
+        val zeigen = Stopwatch.laps.isNotEmpty()
+        if (binding.stopwatchList.isVisible != zeigen) {
+            if (zeigen) updateSorting(Lap.sorting)
+            setShowLaps(zeigen)
         }
     }
 }
