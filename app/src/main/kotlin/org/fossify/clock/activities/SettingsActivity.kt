@@ -76,6 +76,12 @@ class SettingsActivity : SimpleActivity() {
         setupMaterialScrollListener(binding.settingsNestedScrollview, binding.settingsAppbar)
     }
 
+    override fun onPause() {
+        super.onPause()
+        // Rosenweg: Einstellungen gehoeren der Person und werden abgeglichen (UhrAblage EINSTELLUNG)
+        org.fossify.clock.rosenweg.UhrAbgleich.lokalGeaendert(this)
+    }
+
     override fun onResume() {
         super.onResume()
         setupTopAppBar(binding.settingsAppbar, NavigationIcon.Arrow)

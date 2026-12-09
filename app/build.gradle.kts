@@ -8,6 +8,8 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.detekt)
+    // Push (FCM): app/google-services.json aus dem Firebase-Projekt rosenweg-uhr (Release + .debug)
+    alias(libs.plugins.googleServices)
 }
 
 val keystorePropertiesFile: File = rootProject.file("keystore.properties")
@@ -142,12 +144,14 @@ detekt {
 
 dependencies {
     // Rosenweg Updater (ohne Geraet: alle Rosenweg-Apps aus dem Katalog der Anlage aktuell halten)
-    implementation("ch.rosenweg4303:updater:0.1.8")
+    implementation("ch.rosenweg4303:updater:0.1.9")
     // Rosenweg-Anmeldung (Anmeldeschirm: Karte, Rosenweg-Konto, QR) und Weg zur Haupt-API; die Uhr
     // gleicht Wecker, Weltuhren und Timer mit dem Rosenweg-Backend ab (rosenweg/UhrAbgleich.kt)
     implementation("ch.rosenweg4303:cloud:0.14.0")
     implementation(libs.fossify.commons)
     implementation(libs.androidx.work.runtime.ktx)
+    // Push: andere Geraete der Person und neue App-Versionen melden sich sofort (rosenweg/UhrPush.kt)
+    implementation(libs.firebase.messaging)
 
     implementation(libs.bundles.lifecycle)
     implementation(libs.androidx.constraintlayout)

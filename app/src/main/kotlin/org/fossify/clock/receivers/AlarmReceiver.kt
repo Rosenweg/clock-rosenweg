@@ -1,5 +1,6 @@
 package org.fossify.clock.receivers
 
+import org.fossify.clock.rosenweg.UhrLauf
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -29,6 +30,8 @@ class AlarmReceiver : BroadcastReceiver() {
                 UhrAbgleich.personWeg(context)
                 return@goAsync
             }
+            // Rosenweg: auf einem anderen Geraet eben ausgeschaltet oder geschlummert - hier nicht klingeln
+            if (UhrLauf.klingelnSchonErledigt(context, id)) return@goAsync
             context.alarmController.onAlarmTriggered(id)
         }
     }

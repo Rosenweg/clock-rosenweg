@@ -102,7 +102,13 @@ object UhrAbgleich {
     private data class Gespeichert(val stand: Stand = Stand(), val konto: String? = null, val name: String? = null)
 
     @Serializable
-    private data class Hoch(val seit: Long, val geraet: String, val eintraege: List<Eintrag>)
+    private data class Hoch(
+        val seit: Long,
+        val geraet: String,
+        val eintraege: List<Eintrag>,
+        /** FCM-Token dieses Geraets: die API stupst alle anderen Geraete der Person an, nur dieses nicht */
+        @kotlinx.serialization.SerialName("push_token") val pushToken: String? = null,
+    )
 
     sealed class Ergebnis {
         object Ok : Ergebnis()
@@ -222,6 +228,8 @@ object UhrAbgleich {
         }
         Log.i(TAG, "Abgleich Ende nach ${System.currentTimeMillis() - start} ms: $wie")
         status(c, e)
+        // Push: Geraet fuer diese Person anmelden (nur wenn sich Token oder Person geaendert haben)
+        if (e is Ergebnis.Ok) UhrPush.sicherstellen(c)
         return e
     }
 
@@ -263,11 +271,13 @@ object UhrAbgleich {
 
         // Lokale Aenderungen erkennen und hochladen; ohne vorheriges Holen auch ohne Aenderungen
         // (PUT liefert alles seit der letzten Version mit)
+        // Wecker ab Werk: auf allen Geraeten gleich (Stefan 09.12.2026)
+        lokalGeaendert = mitUebernahme { ab.werkAbgleichen(g.stand) } || lokalGeaendert
         var stand = ab.erkennen(g.stand)
         val hoch = ab.hochzuladen(stand)
         if (hoch.isNotEmpty() || !holenZuerst) {
             val gesendet = stand.offene().associateBy { it.schluessel }
-            val koerper = json.encodeToString(Hoch(stand.version, KartenSitzung.geraetName(), hoch))
+            val koerper = json.encodeToString(Hoch(stand.version, KartenSitzung.geraetName(), hoch, UhrPush.token(c)))
             Log.i(TAG, "hoch: ${hoch.size} Eintrag/Eintraege (${hoch.count { it.geloescht }} Grabsteine)," +
                 " seit ${stand.version}")
             val a = senden(c, koerper) ?: run {
@@ -344,6 +354,7 @@ object UhrAbgleich {
             Log.i(TAG, "abgemeldet: Wecker, Weltuhren und Timer der Person entfernt")
             true
         }
+        UhrPush.abmelden(c)
         if (entfernt != true) return
         WorkManager.getInstance(c).cancelUniqueWork(ARBEIT_JETZT)
         anzeigeAuffrischen(c)
@@ -352,6 +363,7 @@ object UhrAbgleich {
     /** Eigenes Handy, abgemeldet: nicht mehr abgleichen (die Daten bleiben auf dem Handy). */
     fun vergessen(ctx: Context) {
         val c = ctx.applicationContext
+        UhrPush.abmelden(c)
         gesperrt("vergessen") { prefs(c).edit().clear().commit() }
         WorkManager.getInstance(c).cancelUniqueWork(ARBEIT_JETZT)
         WorkManager.getInstance(c).cancelUniqueWork(ARBEIT_STUENDLICH)
@@ -432,6 +444,8 @@ object UhrAbgleich {
     fun offen(c: Context) = laden(c).stand.offene().size
     /** Name der Person laut Server (geteiltes Telefon: wer am Sperrbildschirm angemeldet ist). */
     fun name(c: Context): String? = laden(c).name
+    /** Person laut Server (users.id), deren Daten hier liegen. */
+    fun person(c: Context): Long? = laden(c).stand.person
     fun anzahl(c: Context): Int = laden(c).stand.merker.values.count { !it.geloescht }
 
     // ─── WorkManager und Broadcasts ─────────────────────────────────────────

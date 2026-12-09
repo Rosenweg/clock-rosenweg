@@ -15,6 +15,7 @@ import org.fossify.clock.extensions.timerHelper
 import org.fossify.clock.helpers.Stopwatch
 import org.fossify.clock.helpers.Stopwatch.State
 import org.fossify.clock.models.TimerEvent
+import org.fossify.clock.rosenweg.UhrLauf
 import org.fossify.clock.models.TimerState
 import org.fossify.clock.services.StopwatchStopService
 import org.fossify.clock.services.TimerStopService
@@ -27,6 +28,7 @@ import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 
+@Suppress("TooManyFunctions")
 class App : FossifyApp(), LifecycleObserver {
 
     private var countDownTimers = mutableMapOf<Int, CountDownTimer>()
@@ -35,6 +37,7 @@ class App : FossifyApp(), LifecycleObserver {
         super.onCreate()
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         EventBus.getDefault().register(this)
+        Stopwatch.beiAenderung = { UhrLauf.stoppuhrGeaendert(this) }
     }
 
     override fun onTerminate() {
@@ -64,7 +67,8 @@ class App : FossifyApp(), LifecycleObserver {
                     EventBus.getDefault().post(
                         TimerEvent.Start(
                             timerId = timer.id!!,
-                            duration = (timer.state as TimerState.Running).tick
+                            duration = UhrLauf.timerRest(this, timer.id!!)
+                                ?: (timer.state as TimerState.Running).tick
                         )
                     )
                 }
@@ -78,12 +82,20 @@ class App : FossifyApp(), LifecycleObserver {
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onMessageEvent(event: TimerEvent.Reset) {
         updateTimerState(event.timerId, TimerState.Idle)
-        countDownTimers[event.timerId]?.cancel()
+        countDownTimers.remove(event.timerId)?.cancel()
+        UhrLauf.timerAus(this, event.timerId)
+    }
+
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    fun onMessageEvent(event: TimerEvent.Uebernehmen) {
+        countDownTimers.remove(event.timerId)?.cancel()
+        updateTimerState(event.timerId, event.state)
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onMessageEvent(event: TimerEvent.Delete) {
-        countDownTimers[event.timerId]?.cancel()
+        countDownTimers.remove(event.timerId)?.cancel()
+        UhrLauf.timerVergessen(this, event.timerId)
         timerHelper.deleteTimer(event.timerId) {
             EventBus.getDefault().post(TimerEvent.Refresh)
         }
@@ -91,6 +103,8 @@ class App : FossifyApp(), LifecycleObserver {
 
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onMessageEvent(event: TimerEvent.Start) {
+        countDownTimers.remove(event.timerId)?.cancel()
+        UhrLauf.timerGestartet(this, event.timerId, event.duration)
         val countDownTimer = object : CountDownTimer(event.duration, 1000) {
             override fun onTick(tick: Long) {
                 updateTimerState(event.timerId, TimerState.Running(event.duration, tick))
@@ -126,11 +140,10 @@ class App : FossifyApp(), LifecycleObserver {
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun onMessageEvent(event: TimerEvent.Pause) {
         timerHelper.getTimer(event.timerId) { timer ->
-            updateTimerState(
-                event.timerId,
-                TimerState.Paused(event.duration, (timer.state as TimerState.Running).tick)
-            )
-            countDownTimers[event.timerId]?.cancel()
+            val tick = (timer.state as? TimerState.Running)?.tick ?: event.duration
+            updateTimerState(event.timerId, TimerState.Paused(event.duration, tick))
+            countDownTimers.remove(event.timerId)?.cancel()
+            UhrLauf.timerPausiert(this, event.timerId, tick)
         }
     }
 

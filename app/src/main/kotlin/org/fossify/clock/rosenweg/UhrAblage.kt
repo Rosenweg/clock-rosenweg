@@ -46,10 +46,17 @@ import org.fossify.commons.helpers.WEDNESDAY_BIT
  *             bezeichnung, einmalig, ton {titel, uri}}
  *   weltuhr  {zone (z.B. "Europe/Zurich"), titel (eigener Name oder null)}; Kennung "z<Id>" -
  *             dieselbe Stadt auf zwei Geraeten ist derselbe Eintrag
- *   timer    {sekunden, vibration, bezeichnung, ton {titel, uri}, erstellt}; ohne den Lauf (Start,
- *             Restzeit bleiben auf dem Geraet) und ohne Einmal-Timer (aus anderen Apps gestellt)
+ *   timer    {sekunden, vibration, bezeichnung, ton {titel, uri}, erstellt, lauf}; lauf = laeuft,
+ *             pausiert oder aus (UhrLauf); ohne Einmal-Timer (aus anderen Apps gestellt)
+ *   einstellung  ein Eintrag "uhr" mit den Einstellungen der Person (Stefan 08.12.2026): Schlummern,
+ *             Wecker-/Timer-Dauer, lauter werden, 24-Stunden-Format, Wochenstart, Bildschirm an,
+ *             Start-Tab. Nicht: Farben, Sprache, Export (gehoeren zum Geraet).
  *
- * Die Stoppuhr gehoert nicht dazu. Weckton: auf einem anderen Geraet gibt es dieselbe Datei
+ *   stoppuhr ein Eintrag "stoppuhr" mit dem Stand der Stoppuhr (UhrLauf)
+ *   wecker.klingeln  zuletzt ausgeschaltet/geschlummert (UhrLauf): klingelt er hier, endet er auch hier
+ *
+ * Lauf und Klingeln zaehlen nicht zur Pruefsumme ab Werk: ein Werks-Eintrag bleibt einer, auch
+ * wenn er laeuft (und wird darum auch nicht abgeglichen). Weckton: auf einem anderen Geraet gibt es dieselbe Datei
  * vielleicht nicht - dann der gleichnamige Ton dieses Geraets, sonst der Standard-Weckton.
  */
 class UhrAblage(private val c: Context) : Ablage {
@@ -57,6 +64,20 @@ class UhrAblage(private val c: Context) : Ablage {
         const val WECKER = "wecker"
         const val WELTUHR = "weltuhr"
         const val TIMER = "timer"
+        const val EINSTELLUNG = "einstellung"
+        const val STOPPUHR = "stoppuhr"
+        private const val STOPPUHR_ID = "stoppuhr"
+        /** Ton-Datei und Anlegezeit unterscheiden sich je Geraet auch beim selben Timer ab Werk */
+        private val VERGLEICH_OHNE = setOf("erstellt", "ton")
+        private const val EINSTELLUNG_ID = "uhr"
+        /** Schluessel in den Einstellungen der App (Prefs von Fossify), die abgeglichen werden */
+        private val EINSTELLUNG_SCHLUESSEL = listOf(
+            org.fossify.commons.helpers.SNOOZE_TIME, org.fossify.commons.helpers.USE_SAME_SNOOZE,
+            org.fossify.clock.helpers.ALARM_MAX_REMINDER_SECS, org.fossify.clock.helpers.TIMER_MAX_REMINDER_SECS,
+            org.fossify.clock.helpers.INCREASE_VOLUME_GRADUALLY, org.fossify.commons.helpers.USE_24_HOUR_FORMAT,
+            org.fossify.commons.helpers.FIRST_DAY_OF_WEEK, org.fossify.commons.helpers.PREVENT_PHONE_FROM_SLEEPING,
+            org.fossify.commons.helpers.DEFAULT_TAB,
+        )
         private const val TAG = "UhrAblage"
         private const val WERK_TIMER_SEKUNDEN = 300
         // Beispiel-Wecker ab Werk (DBHelper.insertInitialAlarms): 7:00 werktags, 9:00 am Wochenende
@@ -67,7 +88,7 @@ class UhrAblage(private val c: Context) : Ablage {
         private val WOCHENENDE = SATURDAY_BIT or SUNDAY_BIT
     }
 
-    override val arten = listOf(WECKER, WELTUHR, TIMER)
+    override val arten = listOf(WECKER, WELTUHR, TIMER, EINSTELLUNG, STOPPUHR)
 
     // ─── lesen ──────────────────────────────────────────────────────────────
 
@@ -79,7 +100,11 @@ class UhrAblage(private val c: Context) : Ablage {
         uebernehmenAlteFassung()
         val nurHier = UhrAbgleich.nurHier(c)
         c.dbHelper.getAlarms().filter { it.id !in nurHier && !abWerk(WECKER, it.id, weckerDaten(it)) }
-            .forEach { l.add(Lokal(WECKER, it.id.toString(), weckerDaten(it))) }
+            .forEach { a ->
+                val k = UhrLauf.klingeln(c, a.id)
+                val d = if (k == null) weckerDaten(a) else JsonObject(weckerDaten(a) + ("klingeln" to k))
+                l.add(Lokal(WECKER, a.id.toString(), d))
+            }
         val titel = eigeneTitel()
         val zonen = getAllTimeZones().associateBy { it.id }
         for (s in c.config.selectedTimeZones) {
@@ -93,8 +118,11 @@ class UhrAblage(private val c: Context) : Ablage {
         }
         c.timerDb.getTimers().filter { !it.oneShot && it.id != null && !abWerk(TIMER, it.id!!, timerDaten(it)) }
             .forEach {
-            l.add(Lokal(TIMER, it.id.toString(), timerDaten(it)))
+            val lauf = UhrLauf.timerLauf(c, it.id!!)
+            l.add(Lokal(TIMER, it.id.toString(), JsonObject(timerDaten(it) + ("lauf" to lauf))))
         }
+        l.add(Lokal(EINSTELLUNG, EINSTELLUNG_ID, einstellungDaten(), festeId = EINSTELLUNG_ID))
+        l.add(Lokal(STOPPUHR, STOPPUHR_ID, UhrLauf.stoppuhr(c), festeId = STOPPUHR_ID))
         return l
     }
 
@@ -148,10 +176,52 @@ class UhrAblage(private val c: Context) : Ablage {
         put("erstellt", t.createdAt)
     }
 
+    private fun einstellungDaten() = c.config.let { k ->
+        buildJsonObject {
+            put("schlummern_min", k.snoozeTime)
+            put("gleich_schlummern", k.useSameSnooze)
+            put("wecker_dauer_s", k.alarmMaxReminderSecs)
+            put("timer_dauer_s", k.timerMaxReminderSecs)
+            put("lauter_werden", k.increaseVolumeGradually)
+            put("format_24h", k.use24HourFormat)
+            put("wochenstart", k.firstDayOfWeek)
+            put("bildschirm_an", k.preventPhoneFromSleeping)
+            put("start_tab", k.defaultTab)
+        }
+    }
+
+    /** Einstellungen der Person uebernehmen (fehlende Werte bleiben, wie sie sind). */
+    private fun einstellungSetzen(d: JsonObject) {
+        val k = c.config
+        d["schlummern_min"]?.jsonPrimitive?.intOrNull?.takeIf { it in 1..MINUTEN_JE_TAG }?.let { k.snoozeTime = it }
+        d["gleich_schlummern"]?.jsonPrimitive?.booleanOrNull?.let { k.useSameSnooze = it }
+        d["wecker_dauer_s"]?.jsonPrimitive?.intOrNull?.takeIf { it > 0 }?.let { k.alarmMaxReminderSecs = it }
+        d["timer_dauer_s"]?.jsonPrimitive?.intOrNull?.takeIf { it > 0 }?.let { k.timerMaxReminderSecs = it }
+        d["lauter_werden"]?.jsonPrimitive?.booleanOrNull?.let { k.increaseVolumeGradually = it }
+        d["format_24h"]?.jsonPrimitive?.booleanOrNull?.let { k.use24HourFormat = it }
+        d["wochenstart"]?.jsonPrimitive?.intOrNull?.takeIf { it in 1..7 }?.let { k.firstDayOfWeek = it }
+        d["bildschirm_an"]?.jsonPrimitive?.booleanOrNull?.let { k.preventPhoneFromSleeping = it }
+        d["start_tab"]?.jsonPrimitive?.intOrNull?.takeIf { it >= 0 }?.let { k.defaultTab = it }
+    }
+
+    /** Geteiltes Telefon, Abmelden: Einstellungen der Person zurueck auf die Vorgaben. */
+    private fun einstellungZuruecksetzen() {
+        val p = c.getSharedPreferences(org.fossify.commons.helpers.PREFS_KEY, Context.MODE_PRIVATE).edit()
+        EINSTELLUNG_SCHLUESSEL.forEach { p.remove(it) }
+        p.apply()
+    }
+
     private fun eigeneTitel(): Map<Int, String> = c.config.editedTimeZoneTitles.mapNotNull {
         val teile = it.split(EDITED_TIME_ZONE_SEPARATOR, limit = 2)
         teile.getOrNull(0)?.toIntOrNull()?.let { id -> id to (teile.getOrNull(1) ?: "") }
     }.toMap()
+
+    /** Wecker muessen auf allen Geraeten gleich sein, auch die Beispielwecker (Stefan 09.12.2026) */
+    override val ueberallGleich = setOf(WECKER)
+
+    override fun werkseitigeAnnehmen(art: String, lokalId: String) {
+        lokalId.toIntOrNull()?.let { Werk.vergessen(c, art, it) }
+    }
 
     override fun werkseitige(art: String): List<String> = when (art) {
         WECKER -> c.dbHelper.getAlarms().filter { abWerk(WECKER, it.id, weckerDaten(it)) }.map { it.id.toString() }
@@ -236,7 +306,7 @@ class UhrAblage(private val c: Context) : Ablage {
             if (neu <= 0) null else neu.toString().also { weckerPlanen(null, a.copy(id = neu)) }
         }
         WELTUHR -> weltuhrSetzen(id, daten)
-        TIMER -> {
+        TIMER -> werkTimerUebernehmen(daten) ?: run {
             val (titel, uri) = tonHier(daten)
             val t = Timer(
                 id = null,
@@ -249,9 +319,30 @@ class UhrAblage(private val c: Context) : Ablage {
                 createdAt = daten["erstellt"]?.jsonPrimitive?.longOrNull ?: System.currentTimeMillis(),
                 channelId = c.config.timerChannelId,
             )
-            c.timerDb.insertOrUpdateTimer(t).takeIf { it > 0 }?.toString()
+            c.timerDb.insertOrUpdateTimer(t).takeIf { it > 0 }?.also { neu ->
+                UhrLauf.timerUebernehmen(c, neu.toInt(), daten["lauf"] as? JsonObject)
+            }?.toString()
         }
+        EINSTELLUNG -> EINSTELLUNG_ID.also { einstellungSetzen(daten) }
+        STOPPUHR -> STOPPUHR_ID.also { UhrLauf.stoppuhrUebernehmen(c, daten) }
         else -> null
+    }
+
+    /**
+     * Kommt ein Timer, der genau wie der eigene Timer ab Werk aussieht (z.B. der 5-Minuten-Timer, auf
+     * einem anderen Geraet gestartet): den eigenen nehmen statt einen zweiten gleichen anzulegen.
+     */
+    private fun werkTimerUebernehmen(daten: JsonObject): String? {
+        val ohneLauf = JsonObject(daten - "lauf")
+        val id = Werk.ids(c, TIMER).firstOrNull { id ->
+            c.timerDb.getTimer(id)?.let { t ->
+                abWerk(TIMER, id, timerDaten(t)) &&
+                    JsonObject(timerDaten(t) - VERGLEICH_OHNE) == JsonObject(ohneLauf - VERGLEICH_OHNE)
+            } == true
+        } ?: return null
+        Werk.vergessen(c, TIMER, id)
+        UhrLauf.timerUebernehmen(c, id, daten["lauf"] as? JsonObject)
+        return id.toString()
     }
 
     override fun aendern(art: String, lokalId: String, daten: JsonObject): Boolean = when (art) {
@@ -262,7 +353,10 @@ class UhrAblage(private val c: Context) : Ablage {
                 false
             } else {
                 val neu = alarmAus(alt.id, daten)
-                c.dbHelper.updateAlarm(neu).also { if (it) weckerPlanen(alt, neu) }
+                c.dbHelper.updateAlarm(neu).also {
+                    if (it) weckerPlanen(alt, neu)
+                    UhrLauf.klingelnUebernehmen(c, alt.id, daten["klingeln"] as? JsonObject)
+                }
             }
         }
         WELTUHR -> weltuhrSetzen("z$lokalId", daten) != null
@@ -272,7 +366,6 @@ class UhrAblage(private val c: Context) : Ablage {
                 false
             } else {
                 val (titel, uri) = tonHier(daten)
-                // Ein laufender Timer laeuft weiter (Restzeit gehoert zum Geraet)
                 c.timerDb.insertOrUpdateTimer(
                     alt.copy(
                         seconds = daten.int("sekunden", alt.seconds).coerceAtLeast(1),
@@ -282,9 +375,12 @@ class UhrAblage(private val c: Context) : Ablage {
                         label = daten.text("bezeichnung").orEmpty(),
                     )
                 )
+                UhrLauf.timerUebernehmen(c, alt.id!!, daten["lauf"] as? JsonObject)
                 true
             }
         }
+        EINSTELLUNG -> true.also { einstellungSetzen(daten) }
+        STOPPUHR -> true.also { UhrLauf.stoppuhrUebernehmen(c, daten) }
         else -> false
     }
 
@@ -352,5 +448,7 @@ class UhrAblage(private val c: Context) : Ablage {
         }
         c.config.selectedTimeZones = HashSet()
         c.config.editedTimeZoneTitles = HashSet()
+        einstellungZuruecksetzen()
+        UhrLauf.allesVergessen(c)
     }
 }

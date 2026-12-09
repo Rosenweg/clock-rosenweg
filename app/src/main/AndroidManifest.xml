@@ -523,6 +523,15 @@
                 <action android:name="ch.rosenweg4303.ABGEMELDET" />
             </intent-filter>
         </receiver>
+        <!-- Rosenweg: Push (FCM) - Aenderungen anderer Geraete und neue App-Versionen sofort
+             (rosenweg/UhrPush.kt) -->
+        <service
+            android:name=".rosenweg.UhrPush$Dienst"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <!-- Rosenweg: Anmeldung und Abgleich (Einstellungen) -->
         <activity
             android:name=".rosenweg.RosenwegKontoActivity"

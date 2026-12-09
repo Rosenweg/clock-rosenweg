@@ -96,6 +96,15 @@ interface Ablage {
      * sind. Sie stehen NICHT in [lokale] - sie gehen nie hoch.
      */
     fun werkseitige(art: String): List<String>
+
+    /**
+     * Arten, die auf allen Geraeten gleich sein muessen, auch ab Werk ([Abgleicher.werkAbgleichen]):
+     * hat das Konto welche, verschwinden die eigenen ab Werk; ist es leer, gehen sie einmal hoch.
+     */
+    val ueberallGleich: Set<String> get() = emptySet()
+
+    /** Eintrag ab Werk gehoert ab jetzt der Person (steht danach in [lokale]). */
+    fun werkseitigeAnnehmen(art: String, lokalId: String) {}
 }
 
 class Abgleicher(
@@ -165,6 +174,25 @@ class Abgleicher(
             for (id in ablage.werkseitige(art)) {
                 ablage.loeschen(art, id)
                 entfernt = true
+            }
+        }
+        return entfernt
+    }
+
+    /**
+     * Jeder Abgleich, fuer [Ablage.ueberallGleich]: Konto hat Eintraege dieser Art -> die eigenen ab
+     * Werk entfernen; Konto leer -> die eigenen ab Werk einmal ins Konto uebernehmen. -> lokal geaendert
+     */
+    fun werkAbgleichen(stand: Stand): Boolean {
+        var entfernt = false
+        for (art in ablage.ueberallGleich) {
+            val werk = ablage.werkseitige(art)
+            if (werk.isEmpty()) continue
+            if (stand.merker.values.any { it.art == art && !it.geloescht }) {
+                werk.forEach { ablage.loeschen(art, it) }
+                entfernt = true
+            } else {
+                werk.forEach { ablage.werkseitigeAnnehmen(art, it) }
             }
         }
         return entfernt

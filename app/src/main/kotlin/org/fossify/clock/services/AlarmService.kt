@@ -38,6 +38,10 @@ class AlarmService : Service() {
 
         const val ACTION_START_ALARM = "org.fossify.clock.START_ALARM"
         const val ACTION_STOP_ALARM = "org.fossify.clock.STOP_ALARM"
+
+        /** Rosenweg: welcher Wecker hier gerade klingelt (fuer Ausschalten/Schlummern von anderen Geraeten) */
+        @Volatile
+        var klingelt: Int? = null
     }
 
     private var activeAlarm: Alarm? = null
@@ -83,6 +87,7 @@ class AlarmService : Service() {
 
         val currentAlarm = activeAlarm
         activeAlarm = newAlarm
+        klingelt = newAlarm.id
 
         if (currentAlarm?.id == newAlarm.id) {
             // No action needed, same alarm
@@ -200,6 +205,7 @@ class AlarmService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        klingelt = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopPlayerAndCleanup()
     }
