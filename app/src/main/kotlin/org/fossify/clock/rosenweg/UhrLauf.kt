@@ -1,5 +1,8 @@
 // detekt: Zahlen sind Fristen/Toleranzen; Zustaende kommen aus Speicher und Netz und werden geprueft.
-@file:Suppress("MagicNumber", "TooManyFunctions", "CyclomaticComplexMethod", "ReturnCount", "TooGenericExceptionCaught", "SwallowedException")
+@file:Suppress(
+    "MagicNumber", "TooManyFunctions", "CyclomaticComplexMethod", "ReturnCount",
+    "TooGenericExceptionCaught", "SwallowedException",
+)
 
 package org.fossify.clock.rosenweg
 
