@@ -36,6 +36,10 @@ import java.util.Date
  */
 class RosenwegKontoActivity : Activity() {
     companion object {
+        /** Stand des Bausteins im Rosenweg-Abschnitt (Commons RosenwegEinstellungen.stand). */
+        @JvmStatic
+        fun stand(c: Context): String = kurz(c)
+
         /** Eine Zeile fuer den Eintrag in den Einstellungen. */
         fun kurz(c: Context): String {
             if (!AbgleichWeg.geteilt(c) && !RosenwegAnmeldung.angemeldet(c)) {

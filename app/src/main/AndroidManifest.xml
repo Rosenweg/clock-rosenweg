@@ -539,6 +539,30 @@
             android:exported="false"
             android:label="@string/rw_konto"
             android:parentActivityName=".activities.SettingsActivity"
-            android:theme="@style/RosenwegCloud.Anmelden" />
+            android:theme="@style/RosenwegCloud.Anmelden">
+            <!-- Baustein im Rosenweg-Abschnitt (Commons RosenwegEinstellungen) statt
+                 "Konto und Nextcloud" aus cloud: die Uhr braucht keine Nextcloud -->
+            <intent-filter>
+                <action android:name="ch.rosenweg4303.EINSTELLUNG" />
+            </intent-filter>
+            <meta-data
+                android:name="ch.rosenweg4303.einstellung.titel"
+                android:resource="@string/rw_konto" />
+            <meta-data
+                android:name="ch.rosenweg4303.einstellung.reihenfolge"
+                android:value="10" />
+            <meta-data
+                android:name="ch.rosenweg4303.einstellung.stand"
+                android:value="org.fossify.clock.rosenweg.RosenwegKontoActivity" />
+        </activity>
+
+        <!-- cloud meldet "Konto und Nextcloud" als Baustein; in der Uhr ersetzt durch die Zeile oben -->
+        <activity
+            android:name="ch.rosenweg4303.cloud.AnmeldenActivity"
+            tools:node="merge">
+            <intent-filter tools:node="remove">
+                <action android:name="ch.rosenweg4303.EINSTELLUNG" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
