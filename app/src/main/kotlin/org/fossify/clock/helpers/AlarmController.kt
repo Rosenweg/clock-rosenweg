@@ -1,5 +1,6 @@
 package org.fossify.clock.helpers
 
+import org.fossify.clock.rosenweg.UhrLauf
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -127,7 +128,8 @@ class AlarmController(
      *
      * @param alarmId The ID of the alarm to dismiss.
      */
-    fun stopAlarm(alarmId: Int) {
+    fun stopAlarm(alarmId: Int, vonAnderem: Boolean = false) {
+        if (!vonAnderem) UhrLauf.klingelnBeendet(context, alarmId, "aus")
         sendIntentToService(AlarmService.ACTION_STOP_ALARM, alarmId)
         bus.post(AlarmEvent.Stopped(alarmId))
 
@@ -154,7 +156,11 @@ class AlarmController(
      * @param alarmId The ID of the alarm to snooze.
      * @param snoozeMinutes The number of minutes from now until the alarm should ring again.
      */
-    fun snoozeAlarm(alarmId: Int, snoozeMinutes: Int) {
+    fun snoozeAlarm(alarmId: Int, snoozeMinutes: Int, vonAnderem: Boolean = false) {
+        if (!vonAnderem) {
+            val bis = System.currentTimeMillis() + snoozeMinutes * 60_000L
+            UhrLauf.klingelnBeendet(context, alarmId, "schlummern", bis)
+        }
         sendIntentToService(AlarmService.ACTION_STOP_ALARM, alarmId)
         bus.post(AlarmEvent.Stopped(alarmId))
 

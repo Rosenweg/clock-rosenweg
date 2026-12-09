@@ -25,6 +25,54 @@ object Stopwatch {
     private var updateJob: Job? = null
 
     val laps = ArrayList<Lap>()
+
+    /** Rosenweg: meldet eigene Aenderungen (Start, Halt, Runde, Zuruecksetzen) dem Abgleich. */
+    var beiAenderung: (() -> Unit)? = null
+    private var uebernimmt = false
+    private fun geaendert() {
+        if (!uebernimmt) beiAenderung?.invoke()
+    }
+
+    class Stand(val zustand: State, val gesamt: Long, val runde: Long, val runden: List<Lap>)
+
+    fun stand(): Stand {
+        val now = SystemClock.elapsedRealtime()
+        val laeuft = state == State.RUNNING
+        return Stand(
+            zustand = state,
+            gesamt = accumulatedTime + if (laeuft) now - startTime else 0,
+            runde = accumulatedLapTime + if (laeuft) now - lapStartTime else 0,
+            runden = laps.toList()
+        )
+    }
+
+    /** Rosenweg: Stand von einem anderen Geraet uebernehmen (Hauptfaden). */
+    fun uebernehmen(zustand: State, gesamt: Long, runde: Long, neueRunden: List<Lap>) {
+        uebernimmt = true
+        try {
+            if (zustand == State.STOPPED) {
+                reset()
+                return
+            }
+            cancelUpdateJob()
+            val now = SystemClock.elapsedRealtime()
+            accumulatedTime = gesamt
+            accumulatedLapTime = runde
+            startTime = now
+            lapStartTime = now
+            laps.clear()
+            laps.addAll(neueRunden.sortedByDescending { it.id })
+            currentLap = (neueRunden.maxOfOrNull { it.id } ?: 0) + 1
+            state = zustand
+            if (zustand == State.RUNNING) {
+                startUpdateJob()
+            } else {
+                notifyListeners(totalTime = gesamt, lapTime = runde, useLongerMSFormat = true)
+            }
+        } finally {
+            uebernimmt = false
+        }
+    }
     var state = State.STOPPED
         private set(value) {
             field = value
@@ -42,6 +90,7 @@ object Stopwatch {
         currentLap = 1
         laps.clear()
         notifyListeners(totalTime = 0, lapTime = 0, useLongerMSFormat = false)
+        geaendert()
     }
 
     fun toggle() {
@@ -62,6 +111,7 @@ object Stopwatch {
                 useLongerMSFormat = true
             )
         }
+        geaendert()
     }
 
     fun lap() {
@@ -75,6 +125,7 @@ object Stopwatch {
         laps.add(0, lap)
         lapStartTime = now
         accumulatedLapTime = 0L
+        geaendert()
     }
 
     /**

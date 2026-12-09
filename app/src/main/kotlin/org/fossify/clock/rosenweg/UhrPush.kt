@@ -55,7 +55,11 @@ object UhrPush {
 
     /** Wem das Token zuletzt gemeldet wurde (eigenes Handy: Konto, geteiltes Telefon: Person). */
     private fun wer(c: Context): String? =
-        if (AbgleichWeg.geteilt(c)) UhrAbgleich.person(c)?.let { "p$it" } else RosenwegAnmeldung.email(c)?.let { "k$it" }
+        if (AbgleichWeg.geteilt(c)) {
+            UhrAbgleich.person(c)?.let { "p$it" }
+        } else {
+            RosenwegAnmeldung.email(c)?.let { "k$it" }
+        }
 
     /**
      * Nach einem gelungenen Abgleich (Hintergrund-Faden): Token holen, Katalog-Thema abonnieren und,
