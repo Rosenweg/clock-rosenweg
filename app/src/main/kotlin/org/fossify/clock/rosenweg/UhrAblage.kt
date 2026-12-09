@@ -48,6 +48,9 @@ import org.fossify.commons.helpers.WEDNESDAY_BIT
  *             dieselbe Stadt auf zwei Geraeten ist derselbe Eintrag
  *   timer    {sekunden, vibration, bezeichnung, ton {titel, uri}, erstellt}; ohne den Lauf (Start,
  *             Restzeit bleiben auf dem Geraet) und ohne Einmal-Timer (aus anderen Apps gestellt)
+ *   einstellung  ein Eintrag "uhr" mit den Einstellungen der Person (Stefan 08.12.2026): Schlummern,
+ *             Wecker-/Timer-Dauer, lauter werden, 24-Stunden-Format, Wochenstart, Bildschirm an,
+ *             Start-Tab. Nicht: Farben, Sprache, Export (gehoeren zum Geraet).
  *
  * Die Stoppuhr gehoert nicht dazu. Weckton: auf einem anderen Geraet gibt es dieselbe Datei
  * vielleicht nicht - dann der gleichnamige Ton dieses Geraets, sonst der Standard-Weckton.
@@ -57,6 +60,16 @@ class UhrAblage(private val c: Context) : Ablage {
         const val WECKER = "wecker"
         const val WELTUHR = "weltuhr"
         const val TIMER = "timer"
+        const val EINSTELLUNG = "einstellung"
+        private const val EINSTELLUNG_ID = "uhr"
+        /** Schluessel in den Einstellungen der App (Prefs von Fossify), die abgeglichen werden */
+        private val EINSTELLUNG_SCHLUESSEL = listOf(
+            org.fossify.commons.helpers.SNOOZE_TIME, org.fossify.commons.helpers.USE_SAME_SNOOZE,
+            org.fossify.clock.helpers.ALARM_MAX_REMINDER_SECS, org.fossify.clock.helpers.TIMER_MAX_REMINDER_SECS,
+            org.fossify.clock.helpers.INCREASE_VOLUME_GRADUALLY, org.fossify.commons.helpers.USE_24_HOUR_FORMAT,
+            org.fossify.commons.helpers.FIRST_DAY_OF_WEEK, org.fossify.commons.helpers.PREVENT_PHONE_FROM_SLEEPING,
+            org.fossify.commons.helpers.DEFAULT_TAB,
+        )
         private const val TAG = "UhrAblage"
         private const val WERK_TIMER_SEKUNDEN = 300
         // Beispiel-Wecker ab Werk (DBHelper.insertInitialAlarms): 7:00 werktags, 9:00 am Wochenende
@@ -67,7 +80,7 @@ class UhrAblage(private val c: Context) : Ablage {
         private val WOCHENENDE = SATURDAY_BIT or SUNDAY_BIT
     }
 
-    override val arten = listOf(WECKER, WELTUHR, TIMER)
+    override val arten = listOf(WECKER, WELTUHR, TIMER, EINSTELLUNG)
 
     // ─── lesen ──────────────────────────────────────────────────────────────
 
@@ -95,6 +108,7 @@ class UhrAblage(private val c: Context) : Ablage {
             .forEach {
             l.add(Lokal(TIMER, it.id.toString(), timerDaten(it)))
         }
+        l.add(Lokal(EINSTELLUNG, EINSTELLUNG_ID, einstellungDaten(), festeId = EINSTELLUNG_ID))
         return l
     }
 
@@ -146,6 +160,41 @@ class UhrAblage(private val c: Context) : Ablage {
         put("bezeichnung", t.label)
         put("ton", ton(t.soundTitle, t.soundUri))
         put("erstellt", t.createdAt)
+    }
+
+    private fun einstellungDaten() = c.config.let { k ->
+        buildJsonObject {
+            put("schlummern_min", k.snoozeTime)
+            put("gleich_schlummern", k.useSameSnooze)
+            put("wecker_dauer_s", k.alarmMaxReminderSecs)
+            put("timer_dauer_s", k.timerMaxReminderSecs)
+            put("lauter_werden", k.increaseVolumeGradually)
+            put("format_24h", k.use24HourFormat)
+            put("wochenstart", k.firstDayOfWeek)
+            put("bildschirm_an", k.preventPhoneFromSleeping)
+            put("start_tab", k.defaultTab)
+        }
+    }
+
+    /** Einstellungen der Person uebernehmen (fehlende Werte bleiben, wie sie sind). */
+    private fun einstellungSetzen(d: JsonObject) {
+        val k = c.config
+        d["schlummern_min"]?.jsonPrimitive?.intOrNull?.takeIf { it in 1..MINUTEN_JE_TAG }?.let { k.snoozeTime = it }
+        d["gleich_schlummern"]?.jsonPrimitive?.booleanOrNull?.let { k.useSameSnooze = it }
+        d["wecker_dauer_s"]?.jsonPrimitive?.intOrNull?.takeIf { it > 0 }?.let { k.alarmMaxReminderSecs = it }
+        d["timer_dauer_s"]?.jsonPrimitive?.intOrNull?.takeIf { it > 0 }?.let { k.timerMaxReminderSecs = it }
+        d["lauter_werden"]?.jsonPrimitive?.booleanOrNull?.let { k.increaseVolumeGradually = it }
+        d["format_24h"]?.jsonPrimitive?.booleanOrNull?.let { k.use24HourFormat = it }
+        d["wochenstart"]?.jsonPrimitive?.intOrNull?.takeIf { it in 1..7 }?.let { k.firstDayOfWeek = it }
+        d["bildschirm_an"]?.jsonPrimitive?.booleanOrNull?.let { k.preventPhoneFromSleeping = it }
+        d["start_tab"]?.jsonPrimitive?.intOrNull?.takeIf { it >= 0 }?.let { k.defaultTab = it }
+    }
+
+    /** Geteiltes Telefon, Abmelden: Einstellungen der Person zurueck auf die Vorgaben. */
+    private fun einstellungZuruecksetzen() {
+        val p = c.getSharedPreferences(org.fossify.commons.helpers.PREFS_KEY, Context.MODE_PRIVATE).edit()
+        EINSTELLUNG_SCHLUESSEL.forEach { p.remove(it) }
+        p.apply()
     }
 
     private fun eigeneTitel(): Map<Int, String> = c.config.editedTimeZoneTitles.mapNotNull {
@@ -251,6 +300,7 @@ class UhrAblage(private val c: Context) : Ablage {
             )
             c.timerDb.insertOrUpdateTimer(t).takeIf { it > 0 }?.toString()
         }
+        EINSTELLUNG -> EINSTELLUNG_ID.also { einstellungSetzen(daten) }
         else -> null
     }
 
@@ -285,6 +335,7 @@ class UhrAblage(private val c: Context) : Ablage {
                 true
             }
         }
+        EINSTELLUNG -> true.also { einstellungSetzen(daten) }
         else -> false
     }
 
@@ -352,5 +403,6 @@ class UhrAblage(private val c: Context) : Ablage {
         }
         c.config.selectedTimeZones = HashSet()
         c.config.editedTimeZoneTitles = HashSet()
+        einstellungZuruecksetzen()
     }
 }

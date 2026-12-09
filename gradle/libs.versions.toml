@@ -15,6 +15,9 @@ androidx-preference = "1.2.1"
 autofittextview = "0.2.1"
 #Eventbus
 eventbus = "3.3.1"
+# Rosenweg: Push ueber FCM (Entscheid 08.12.2026, eigenes Firebase-Projekt rosenweg-uhr)
+firebaseMessaging = "26.0.2"
+googleServices = "4.6.0"
 #KotlinX
 kotlinx-coroutines = "1.11.0"
 #NumberPicker
@@ -47,6 +50,7 @@ androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", 
 autofittextview = { module = "me.grantland:autofittextview", version.ref = "autofittextview" }
 #EventBus
 eventbus = { module = "org.greenrobot:eventbus", version.ref = "eventbus" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebaseMessaging" }
 #KotlinX
 #Kotlin
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
@@ -80,3 +84,4 @@ android = { id = "com.android.application", version.ref = "gradlePlugins-agp" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+googleServices = { id = "com.google.gms.google-services", version.ref = "googleServices" }

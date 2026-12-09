@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "650545821995",
+    "project_id": "rosenweg-uhr",
+    "storage_bucket": "rosenweg-uhr.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:650545821995:android:5f42c539c36cf5738e2d6e",
+        "android_client_info": {
+          "package_name": "ch.rosenweg4303.clock"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBMXapdiTVK-t-ZqJJRVzuB5maF_GSQR70"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:650545821995:android:d8f5282c701286818e2d6e",
+        "android_client_info": {
+          "package_name": "ch.rosenweg4303.clock.debug"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBMXapdiTVK-t-ZqJJRVzuB5maF_GSQR70"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
