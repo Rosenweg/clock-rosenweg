@@ -115,6 +115,13 @@ object UhrLauf {
     /** Zurueckgesetzt bzw. nach dem Klingeln beendet (nicht beim Ablaufen: dann klingeln alle). */
     fun timerAus(c: Context, id: Int) = timerMerken(c, id, buildJsonObject { put("zustand", "aus") })
 
+    /** Restzeit eines laufenden Timers nach der gemerkten Endzeit (genauer als der letzte Tick). */
+    fun timerRest(c: Context, id: Int): Long? {
+        val l = lesen(c, "timer/$id") ?: return null
+        if (l.text("zustand") != "laeuft") return null
+        return ((l.zahl("ende") ?: return null) - jetzt()).coerceAtLeast(1)
+    }
+
     fun timerVergessen(c: Context, id: Int) = schreiben(c, "timer/$id", null)
 
     /** Lauf von einem anderen Geraet uebernehmen (aus dem Abgleich, beliebiger Faden). */

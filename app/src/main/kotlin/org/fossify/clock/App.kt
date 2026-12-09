@@ -66,7 +66,8 @@ class App : FossifyApp(), LifecycleObserver {
                     EventBus.getDefault().post(
                         TimerEvent.Start(
                             timerId = timer.id!!,
-                            duration = (timer.state as TimerState.Running).tick
+                            duration = UhrLauf.timerRest(this, timer.id!!)
+                                ?: (timer.state as TimerState.Running).tick
                         )
                     )
                 }
