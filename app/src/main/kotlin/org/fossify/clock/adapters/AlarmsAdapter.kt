@@ -31,6 +31,9 @@ import org.fossify.commons.interfaces.StartReorderDragListener
 import org.fossify.commons.views.MyRecyclerView
 import org.greenrobot.eventbus.EventBus
 
+private const val WIEDERHOLUNG_PREFS = "rosenweg_wiederholung"
+private const val WIEDERHOLUNG_AUS_ALPHA = 0.4f
+
 class AlarmsAdapter(
     activity: SimpleActivity,
     private var alarms: ArrayList<Alarm>,
@@ -158,6 +161,10 @@ class AlarmsAdapter(
             alarmLabel.setTextColor(textColor)
             alarmLabel.beVisibleIf(alarm.label.isNotEmpty())
 
+            alarmRepeat.applyColorFilter(if (alarm.isRecurring()) properPrimaryColor else textColor)
+            alarmRepeat.alpha = if (alarm.isRecurring()) 1f else WIEDERHOLUNG_AUS_ALPHA
+            alarmRepeat.setOnClickListener { wiederholungUmschalten(alarm) }
+
             alarmSwitch.isChecked = alarm.isEnabled
             alarmSwitch.setColors(textColor, properPrimaryColor, backgroundColor)
             alarmSwitch.setOnClickListener {
@@ -193,6 +200,24 @@ class AlarmsAdapter(
                 toggleAlarmInterface.alarmToggled(alarm.id, binding.alarmSwitch.isChecked)
             }
         }
+    }
+
+    /**
+     * Rosenweg: Wiederholung aus = einmaliger Wecker (heute/morgen), die Tage werden gemerkt;
+     * wieder ein = die gemerkten Tage, sonst taeglich.
+     */
+    private fun wiederholungUmschalten(alarm: Alarm) {
+        val merker = activity.getSharedPreferences(WIEDERHOLUNG_PREFS, android.content.Context.MODE_PRIVATE)
+        if (alarm.isRecurring()) {
+            merker.edit().putInt(alarm.id.toString(), alarm.days).apply()
+            alarm.days = 0
+            updateNonRecurringAlarmDay(alarm)
+        } else {
+            alarm.days = merker.getInt(alarm.id.toString(), EVERY_DAY_BIT).takeIf { it > 0 } ?: EVERY_DAY_BIT
+        }
+        activity.dbHelper.updateAlarm(alarm)
+        notifyItemChanged(alarms.indexOfFirst { it.id == alarm.id })
+        toggleAlarmInterface.alarmRepeatChanged(alarm)
     }
 
     private fun getAlarmSelectedDaysString(
