@@ -100,6 +100,8 @@ class MainActivity : SimpleActivity() {
         // Geraet): nie, dort gilt die Anmeldung am Sperrbildschirm.
         if (ch.rosenweg4303.cloud.RosenwegAnmeldeSchirm.zeigenFallsNoetig(this)) return
         org.fossify.clock.rosenweg.UhrAbgleich.beimOeffnen(this)
+        // sichtbar: die eigene Verbindung darf jetzt starten, falls sie gilt und noch fehlt
+        ch.rosenweg4303.zustellung.Zustellung.pruefen(this)
         setupTopAppBar(binding.mainAppbar, topBarColor = getProperBackgroundColor())
         val configTextColor = getProperTextColor()
         if (storedTextColor != configTextColor) {

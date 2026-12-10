@@ -38,6 +38,8 @@ class App : FossifyApp(), LifecycleObserver {
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         EventBus.getDefault().register(this)
         Stopwatch.beiAenderung = { UhrLauf.stoppuhrGeaendert(this) }
+        // Rosenweg: FCM, sonst eigene Verbindung zum Rosenweg-Broker (commons-rosenweg zustellung)
+        org.fossify.clock.rosenweg.UhrZustellung.einrichten(this)
     }
 
     override fun onTerminate() {

@@ -9,6 +9,7 @@ import android.util.Log
 import ch.rosenweg4303.cloud.KartenSitzung
 import ch.rosenweg4303.cloud.RosenwegAnmeldung
 import ch.rosenweg4303.updater.RosenwegUpdater
+import ch.rosenweg4303.zustellung.Zustellung
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -32,7 +33,8 @@ import java.util.concurrent.TimeUnit
  *  - Neue Version im App-Katalog der Anlage: {art: "katalog", apps} (Thema "apps-katalog") an den
  *    Rosenweg Updater (sofort statt einmal am Tag).
  *
- * Ohne Google-Play-Dienste gibt es kein Token: dann bleibt es beim Abgleich beim Oeffnen und stuendlich.
+ * Ohne Google-Play-Dienste gibt es kein Token: dann meldet die Uhr das der Zustellung (commons-rosenweg
+ * zustellung), die auf die eigene Verbindung zum Rosenweg-Broker umschaltet (rosenweg/UhrZustellung.kt).
  */
 object UhrPush {
     private const val TAG = UhrAbgleich.TAG
@@ -69,9 +71,13 @@ object UhrPush {
         val token = try {
             Tasks.await(FirebaseMessaging.getInstance().token, FRIST_S, TimeUnit.SECONDS)
         } catch (e: Exception) {
-            Log.i(TAG, "Push: kein Token (${e.javaClass.simpleName}) - ohne Play-Dienste nur Abgleich beim Oeffnen")
+            Log.i(TAG, "Push: kein Token (${e.javaClass.simpleName}) - Zustellung ueber die eigene Verbindung")
+            Zustellung.fcm(c, false)
             return
-        } ?: return
+        } ?: run {
+            Zustellung.fcm(c, false)
+            return
+        }
         val p = prefs(c)
         if (p.getString("token", null) != token) p.edit().putString("token", token).remove("gemeldet").apply()
         if (!p.getBoolean("thema", false)) {
@@ -84,13 +90,20 @@ object UhrPush {
         }
         val wer = wer(c) ?: return
         val schluessel = "$wer|$token"
-        if (p.getString("gemeldet", null) == schluessel) return
+        if (p.getString("gemeldet", null) == schluessel) {
+            Zustellung.fcm(c, true)
+            return
+        }
         val a = AbgleichWeg.anfrage(c, "POST", "/api/me/push-geraete", koerper(c, token))
         if (a is AbgleichWeg.Antwort.Ok && a.status == 200) {
             p.edit().putString("gemeldet", schluessel).apply()
             Log.i(TAG, "Push: Geraet angemeldet")
+            Zustellung.fcm(c, true)
         } else {
             Log.w(TAG, "Push: Anmelden nicht moeglich ($a)")
+            // Server lehnt ab (z.B. 4xx): FCM erreicht dieses Geraet nicht. Ohne Verbindung zur API
+            // (Fehler) bleibt der Stand: dann entscheidet die Netz-Regel der Zustellung.
+            if (a is AbgleichWeg.Antwort.Ok) Zustellung.fcm(c, false)
         }
     }
 
@@ -102,6 +115,7 @@ object UhrPush {
      */
     fun abmelden(c: Context) {
         prefs(c).edit().remove("gemeldet").apply()
+        Zustellung.pruefen(c)   // abgemeldet: keine eigene Verbindung mehr
     }
 
     private fun koerper(c: Context, token: String): String = buildJsonObject {
