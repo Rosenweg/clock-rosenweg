@@ -1,7 +1,7 @@
 # Rosenweg Uhr und die Google-Play-Richtlinien
 
 Stand: 10.12.2026. Regel (Stefan): alles muss die Prüfung von Google Play bestehen. Heute gibt es
-die Uhr nicht im Play Store (siehe [anleitung.md](anleitung.md)); diese Liste ist die Vorlage für
+die Uhr noch nicht im Play Store (siehe [anleitung.md](anleitung.md)); diese Liste ist die Vorlage für
 den Tag, an dem sie dort erscheint, und für jede Änderung an Berechtigungen.
 
 Geprüft am 10.12.2026 an den offiziellen Seiten (nicht aus dem Gedächtnis):
@@ -72,12 +72,34 @@ steht im Manifest (`PROPERTY_SPECIAL_USE_FGS_SUBTYPE`) und wird in der Play Cons
 | `com.google.android.c2dm.permission.RECEIVE` | Firebase Messaging | FCM empfangen. | Normal. |
 | `org.fossify.android.permission.WRITE_GLOBAL_SETTINGS` | Fossify Commons | Gemeinsame Fossify-Einstellungen. | Eigene Berechtigung, keine Erklärung. |
 | `ch.rosenweg4303.permission.ANLAGE` | eigene | Geteilte Telefone (Rosenweg Gerät), nur Rosenweg-Signatur. | Eigene Signatur-Berechtigung, keine Erklärung. |
-| `REQUEST_INSTALL_PACKAGES` | **Rosenweg Updater** | Rosenweg-Apps aus dem Katalog der Anlage installieren/aktualisieren. | **Nicht Play-tauglich.** Erlaubt nur, wenn Installieren von Paketen Kernfunktion ist; Google will ausdrücklich keine Apps, die sich *„using any method other than Google Play's update mechanism“* selbst aktualisieren. Für die Play-Fassung (`gplay`) Updater weglassen bzw. die Berechtigung mit `tools:node="remove"` entfernen – offen, siehe unten. |
+| `REQUEST_INSTALL_PACKAGES` | **Rosenweg Updater** | Rosenweg-Apps aus dem Katalog der Anlage installieren/aktualisieren. | **Nicht Play-tauglich.** Erlaubt nur, wenn Installieren von Paketen Kernfunktion ist; Google will ausdrücklich keine Apps, die sich *„using any method other than Google Play's update mechanism“* selbst aktualisieren. In der Play-Fassung (`gplay`) weg, siehe unten. |
 
-## Offen vor einer Play-Einreichung
+## Play-Fassung (Flavor `gplay`)
 
-1. **Updater in der Play-Fassung:** `REQUEST_INSTALL_PACKAGES` muss aus dem `gplay`-Bau raus
-   (z. B. `app/src/gplay/AndroidManifest.xml` mit `tools:node="remove"` und den Updater dort nicht
-   starten). Nicht Teil dieses Umbaus; Entscheid nötig.
-2. Videos für die beiden Erklärungen aufnehmen (Wecker/Timer, Zustellung).
-3. Datensicherheit: Rosenweg-Server (eigene Daten der Person), Firebase (FCM-Token).
+Seit 1.10.2 baut die CI beim Release neben der APK (`foss`, Rosenweg /apps) ein AAB aus dem Flavor
+`gplay` (Rosenweg/Website `android-release.yml`, `play: true`) und lädt es als Entwurf in die Spur
+*Interner Test* (nur wenn die App in der Play Console schon besteht, sonst nur Warnung + Artefakt
+`<repo>-play`). Die Play-Fassung:
+
+- enthält den **Rosenweg Updater nicht** (`app/build.gradle.kts`: Modul `ch.rosenweg4303:updater`
+  für alle `gplay`-Konfigurationen ausgeschlossen), also kein `REQUEST_INSTALL_PACKAGES`, keine
+  Update-Seite, keine `<queries>` auf die anderen Rosenweg-Apps. `app/src/gplay/AndroidManifest.xml`
+  entfernt das Recht zusätzlich mit `tools:node="remove"`.
+- ruft den Updater nicht auf: `rosenweg/UpdaterBruecke.kt` gibt es zweimal (`src/foss`, `src/gplay`),
+  die Play-Fassung abonniert das Push-Thema `apps-katalog` nicht.
+- hat `BuildConfig.ROSENWEG_PLAY = true` und die Fossify-Schalter des Flavors `gplay`
+  (`show_donate_in_about=false`, `is_google_play_build=true`).
+- wird mit dem Rosenweg-Schlüssel signiert (Upload-Schlüssel). Bei *Play App Signing* den
+  Rosenweg-Schlüssel hochladen (PEPK), nicht den Google-Schlüssel: sonst gehen `ANLAGE`, die
+  Anmeldung über Rosenweg Gerät und der Wechsel zwischen APK und Play nicht.
+
+Bleibt in der Play-Fassung und braucht Angaben in der Play Console (*Richtlinien → App-Inhalte*):
+
+1. **Genaue Wecker** (`USE_EXACT_ALARM`): Kernfunktion „Wecker“.
+2. **Vollbild-Intent** (`USE_FULL_SCREEN_INTENT`): „Wecker“.
+3. **Vordergrunddienste** `specialUse` (AlarmService, TimerService, StopwatchService,
+   ZustellungDienst): Texte und Videos siehe oben.
+4. **Datensicherheit**: Rosenweg-Server (eigene Daten der Person), Firebase (FCM-Token).
+
+Noch offen: Videos für die Vordergrunddienste aufnehmen; App in der Play Console anlegen und den
+ersten Upload von Hand machen (Artefakt `clock-rosenweg-play` des Release-Laufs).
