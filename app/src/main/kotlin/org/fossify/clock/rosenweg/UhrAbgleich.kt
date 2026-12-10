@@ -446,6 +446,8 @@ object UhrAbgleich {
     fun name(c: Context): String? = laden(c).name
     /** Person laut Server (users.id), deren Daten hier liegen. */
     fun person(c: Context): Long? = laden(c).stand.person
+    /** Hoechste Version des Servers, die hier angekommen ist (Zustellung: eigene Aenderung erkennen). */
+    fun version(c: Context): Long = laden(c).stand.version
     fun anzahl(c: Context): Int = laden(c).stand.merker.values.count { !it.geloescht }
 
     // ─── WorkManager und Broadcasts ─────────────────────────────────────────

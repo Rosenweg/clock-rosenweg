@@ -148,6 +148,8 @@ dependencies {
     // Rosenweg-Anmeldung (Anmeldeschirm: Karte, Rosenweg-Konto, QR) und Weg zur Haupt-API; die Uhr
     // gleicht Wecker, Weltuhren und Timer mit dem Rosenweg-Backend ab (rosenweg/UhrAbgleich.kt)
     implementation("ch.rosenweg4303:cloud:0.15.1")
+    // Zustellung: kann FCM nicht zustellen, eigene Verbindung zum Rosenweg-Broker (rosenweg/UhrZustellung.kt)
+    implementation("ch.rosenweg4303:zustellung:0.1.0")
     implementation(libs.fossify.commons)
     implementation(libs.androidx.work.runtime.ktx)
     // Push: andere Geraete der Person und neue App-Versionen melden sich sofort (rosenweg/UhrPush.kt)
