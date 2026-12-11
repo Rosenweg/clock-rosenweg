@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rosenweg Play-Fassung (Flavor gplay, AAB fuer Google Play; Rosenweg/Website android-release.yml,
+     play: true). Der Rosenweg Updater ist ganz weg (app/build.gradle.kts); das Recht hier nochmals
+     entfernen, falls es eine andere Bibliothek mitbringt. docs/play-richtlinien.md -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <!-- Bleiben (Wecker-App, in der Play Console erklaeren): USE_EXACT_ALARM, USE_FULL_SCREEN_INTENT,
+         FOREGROUND_SERVICE_SPECIAL_USE, SYSTEM_ALERT_WINDOW (keine Erklaerung noetig) -->
+</manifest>

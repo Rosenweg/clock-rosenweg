@@ -4,6 +4,8 @@
 # ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD),
 # Signatur pruefen, Release v<VERSION_NAME> anlegen und apps.yml starten (-> /apps).
 # Ohne Secrets endet der Lauf gruen mit Hinweis. Von Hand: gh workflow run release.yml
+# Dazu ein AAB fuer Google Play (play: true): Flavor gplay, Upload als Entwurf in "internal", sobald
+# die App in der Play Console besteht (Org-Secret PLAY_DIENSTKONTO_JSON); sonst nur Warnung + Artefakt.
 # Mehr: Rosenweg/Website, .github/workflows/android-release.yml
 name: Release
 
@@ -25,4 +27,6 @@ jobs:
     uses: Rosenweg/Website/.github/workflows/android-release.yml@main
     with:
       paket: ch.rosenweg4303.clock
+      # Google Play: AAB aus dem Flavor gplay (ohne Rosenweg Updater) als Entwurf in die Spur internal
+      play: true
     secrets: inherit

@@ -8,7 +8,6 @@ import android.content.Context
 import android.util.Log
 import ch.rosenweg4303.cloud.KartenSitzung
 import ch.rosenweg4303.cloud.RosenwegAnmeldung
-import ch.rosenweg4303.updater.RosenwegUpdater
 import ch.rosenweg4303.zustellung.Zustellung
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.messaging.FirebaseMessaging
@@ -80,7 +79,8 @@ object UhrPush {
         }
         val p = prefs(c)
         if (p.getString("token", null) != token) p.edit().putString("token", token).remove("gemeldet").apply()
-        if (!p.getBoolean("thema", false)) {
+        // Play-Fassung: kein Updater, also kein Katalog-Thema (UpdaterBruecke)
+        if (UpdaterBruecke.VORHANDEN && !p.getBoolean("thema", false)) {
             try {
                 Tasks.await(FirebaseMessaging.getInstance().subscribeToTopic(THEMA_KATALOG), FRIST_S, TimeUnit.SECONDS)
                 p.edit().putBoolean("thema", true).apply()
@@ -138,7 +138,7 @@ object UhrPush {
                 } catch (e: Exception) {
                     emptyMap()
                 }
-                if (apps.isNotEmpty()) RosenwegUpdater.katalogGemeldet(c, apps)
+                if (apps.isNotEmpty()) UpdaterBruecke.katalogGemeldet(c, apps)
             }
             else -> Log.i(TAG, "Push: unbekannte Nachricht ${daten["art"]}")
         }
