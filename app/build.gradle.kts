@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-import org.jetbrains.kotlin.konan.properties.Properties
+import java.util.Properties
 import java.io.FileInputStream
 
 plugins {
@@ -31,7 +31,11 @@ base {
 }
 
 android {
-    compileSdk = project.libs.versions.app.build.compileSDKVersion.get().toInt()
+    compileSdk {
+        version = release(project.libs.versions.app.build.compileSDKVersion.get().toInt()) {
+            minorApiLevel = project.libs.versions.app.build.compileSDKMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = project.property("APP_ID").toString()
@@ -157,12 +161,12 @@ configurations.configureEach {
 
 dependencies {
     // Rosenweg Updater (ohne Geraet: alle Rosenweg-Apps aus dem Katalog der Anlage aktuell halten)
-    "fossImplementation"("ch.rosenweg4303:updater:0.1.10") // nur foss, siehe oben
+    "fossImplementation"("ch.rosenweg4303:updater:0.2.0") // nur foss, siehe oben
     // Rosenweg-Anmeldung (Anmeldeschirm: Karte, Rosenweg-Konto, QR) und Weg zur Haupt-API; die Uhr
     // gleicht Wecker, Weltuhren und Timer mit dem Rosenweg-Backend ab (rosenweg/UhrAbgleich.kt)
-    implementation("ch.rosenweg4303:cloud:0.15.3")
+    implementation("ch.rosenweg4303:cloud:0.17.0")
     // Zustellung: kann FCM nicht zustellen, eigene Verbindung zum Rosenweg-Broker (rosenweg/UhrZustellung.kt)
-    implementation("ch.rosenweg4303:zustellung:0.1.0")
+    implementation("ch.rosenweg4303:zustellung:0.2.0")
     implementation(libs.fossify.commons)
     implementation(libs.androidx.work.runtime.ktx)
     // Push: andere Geraete der Person und neue App-Versionen melden sich sofort (rosenweg/UhrPush.kt)
@@ -182,3 +186,8 @@ dependencies {
     testImplementation(libs.junit)
     detektPlugins(libs.compose.detekt)
 }
+
+// detekt 1.23.x kennt als --jvm-target hoechstens 22 und laeuft nicht auf JDK 25 (CI: detekt-Job mit
+// JDK 21). Betrifft nur die Analyse, nicht den erzeugten Bytecode (Java 25).
+tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach { jvmTarget = "22" }
+tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach { jvmTarget = "22" }
