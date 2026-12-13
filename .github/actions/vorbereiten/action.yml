@@ -7,12 +7,20 @@ description: >-
   settings.gradle.kts das Repo schon kennt (lokal bleibt mavenLocal bzw. gpr.user/gpr.key).
   Braucht im Job permissions packages: read und die Env GITHUB_ACTOR/GITHUB_TOKEN.
 
+inputs:
+  java-version:
+    description: >-
+      JDK fuer Gradle. Standard 25 (Bytecode-Ziel). detekt 1.23.x laeuft nicht auf JDK 25
+      (Kotlin-Compiler darin kennt die Versionskennung nicht), darum nutzt der detekt-Job 21.
+    required: false
+    default: "25"
+
 runs:
   using: composite
   steps:
     - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
       with:
-        java-version: 25
+        java-version: ${{ inputs.java-version }}
         distribution: temurin
     - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
     - name: Rosenweg-Pakete (GitHub Packages) fuer Gradle

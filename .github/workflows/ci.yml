@@ -109,6 +109,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: ./.github/actions/vorbereiten
+        with:
+          # detekt 1.23 laeuft nicht auf JDK 25; der Bau selbst bleibt auf 25
+          java-version: "21"
       - name: detekt
         id: detekt
         run: ./gradlew --continue detekt
