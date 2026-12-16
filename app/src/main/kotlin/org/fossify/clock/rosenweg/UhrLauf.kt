@@ -243,8 +243,18 @@ object UhrLauf {
     fun klingelnUebernehmen(c: Context, weckerId: Int, d: JsonObject?) {
         if (d == null || d == klingeln(c, weckerId)) return
         schreiben(c, "klingeln/$weckerId", d)
-        if (AlarmService.klingelt != weckerId) return
         if (jetzt() - (d.zahl("um") ?: 0) > KLINGELN_GILT_MS) return
+        if (AlarmService.klingelt != weckerId) {
+            // Klingelt hier (noch) nicht, z. B. schon geschlummert oder spaeter dran: beim Schlummern
+            // hier ebenfalls auf "bis" stellen, damit er mit den anderen Geraeten wieder klingelt.
+            if (d.text("aktion") == "schlummern") {
+                val bis = d.zahl("bis") ?: return
+                if (bis <= jetzt()) return
+                val alarm = c.dbHelper.getAlarmWithId(weckerId) ?: return
+                c.setupAlarmClock(alarm = alarm, triggerTimeMillis = bis)
+            }
+            return
+        }
         when (d.text("aktion")) {
             "aus" -> c.alarmController.stopAlarm(weckerId, vonAnderem = true)
             "schlummern" -> {

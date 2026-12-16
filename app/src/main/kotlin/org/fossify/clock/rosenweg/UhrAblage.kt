@@ -354,7 +354,10 @@ class UhrAblage(private val c: Context) : Ablage {
             } else {
                 val neu = alarmAus(alt.id, daten)
                 c.dbHelper.updateAlarm(neu).also {
-                    if (it) weckerPlanen(alt, neu)
+                    // Nur neu planen, wenn sich Zeit, Tage oder Ein/Aus geaendert haben. Kam nur
+                    // "klingeln" (anderes Geraet hat geschlummert/ausgeschaltet), loeschte das Neuplanen
+                    // hier sonst das eigene Schlummern bzw. den heutigen Wecker - er blieb dann aus.
+                    if (it && alt != neu) weckerPlanen(alt, neu)
                     UhrLauf.klingelnUebernehmen(c, alt.id, daten["klingeln"] as? JsonObject)
                 }
             }

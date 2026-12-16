@@ -185,7 +185,9 @@ class AlarmService : Service() {
             val missedAlarm = activeAlarm
             if (missedAlarm?.id == alarmId) {
                 notificationHelper.postMissedAlarmNotification(missedAlarm)
-                alarmController.stopAlarm(alarmId)
+                // Rosenweg: verpasst ist keine Bedienung. Nicht als "aus" an die anderen Geraete melden,
+                // sonst klingelt ein dort geschlummerter Wecker nicht mehr (UhrLauf.klingelnSchonErledigt).
+                alarmController.stopAlarm(alarmId, vonAnderem = true)
             }
         }, durationSecs.seconds.inWholeMilliseconds)
     }
