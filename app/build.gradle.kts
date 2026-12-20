@@ -164,7 +164,7 @@ dependencies {
     "fossImplementation"("ch.rosenweg4303:updater:0.2.1") // nur foss, siehe oben
     // Rosenweg-Anmeldung (Anmeldeschirm: Karte, Rosenweg-Konto, QR) und Weg zur Haupt-API; die Uhr
     // gleicht Wecker, Weltuhren und Timer mit dem Rosenweg-Backend ab (rosenweg/UhrAbgleich.kt)
-    implementation("ch.rosenweg4303:cloud:0.18.2")
+    implementation("ch.rosenweg4303:cloud:0.19.0")
     // Zustellung: kann FCM nicht zustellen, eigene Verbindung zum Rosenweg-Broker (rosenweg/UhrZustellung.kt)
     implementation("ch.rosenweg4303:zustellung:0.2.0")
     implementation(libs.fossify.commons)
