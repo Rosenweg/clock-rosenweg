@@ -260,6 +260,16 @@ class Abgleicher(
         return neu to geaendert
     }
 
+    /**
+     * Meldung des Servers mit den Eintraegen selbst (FCM oder eigene Verbindung; Website
+     * api/lib/app-daten-push.js): ohne Netz uebernehmen. [eintraege] ist alles mit Version > [vorher].
+     * Kennt dieses Geraet mindestens [vorher], ist es danach auf [version]; sonst fehlt etwas
+     * dazwischen - dann uebernimmt es die Eintraege, bleibt aber auf seiner Version, und der naechste
+     * Abgleich holt den Rest. Wiederholte Meldungen aendern nichts (gleiche Pruefsummen).
+     */
+    fun ausMeldung(stand: Stand, version: Long, vorher: Long, eintraege: List<Eintrag>): Pair<Stand, Boolean> =
+        uebernehmen(stand, Antwort(version = if (vorher <= stand.version) version else 0, eintraege = eintraege))
+
     private fun pruefsummenNachziehen(stand: Stand, schluessel: Set<String>): Stand {
         val lokale = ablage.lokale().associateBy { "${it.art}/${it.lokalId}" }
         val merker = stand.merker.toMutableMap()

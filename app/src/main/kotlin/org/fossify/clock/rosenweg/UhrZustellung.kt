@@ -58,7 +58,11 @@ object UhrZustellung {
         val version = o.optLong("version", 0)
         // retained: der letzte Stand kommt bei jeder Verbindung; die eigene Aenderung auch
         if (version in 1..UhrAbgleich.version(c)) return
-        Log.i(TAG, "Zustellung: Aenderung auf einem anderen Geraet (Version $version), gleiche ab")
+        // Eintraege in der Meldung: sofort uebernehmen, wie beim Push (UhrAbgleich.meldungUebernehmen)
+        val da = UhrAbgleich.meldungUebernehmen(c, listOf("version", "vorher", "person", "eintraege")
+            .associateWith { k -> if (o.has(k)) o.optString(k) else null })
+        Log.i(TAG, "Zustellung: Aenderung auf einem anderen Geraet (Version $version), " +
+            if (da) "uebernommen" else "gleiche ab")
         // Direkt, nicht ueber WorkManager: dessen Netz-Bedingung verlangt geprueftes Internet, das
         // es auf dem Weg der eigenen Verbindung oft gerade nicht gibt.
         Thread { UhrAbgleich.abgleichen(c) }.start()
