@@ -233,6 +233,55 @@ object UhrAbgleich {
         return e
     }
 
+    /**
+     * Meldung vom Server mit den Eintraegen selbst (Stefan 21.12.2026): sofort uebernehmen, ohne Netz
+     * und ohne Anmeldung. Ein schlafendes Geraet (Doze) kann nach einem Push nicht selbst holen: der
+     * Push weckt nur die Uhr, ihr Ausweis kaeme aber von der Begleit-App, die dann kein Netz hat. So
+     * kommen Wecker, Schlummern und Ausschalten trotzdem an.
+     *
+     * [daten]: version, vorher, person, eintraege (JSON-Liste als Text). -> true: alles bis [version]
+     * ist hier. Der Abgleich danach (sobald Netz da ist) bestaetigt dem Server den Stand.
+     */
+    fun meldungUebernehmen(ctx: Context, daten: Map<String, String?>): Boolean {
+        val c = ctx.applicationContext
+        val text = daten["eintraege"] ?: return false
+        val version = daten["version"]?.toLongOrNull() ?: return false
+        val vorher = daten["vorher"]?.toLongOrNull() ?: return false
+        val person = daten["person"]?.toLongOrNull() ?: return false
+        val eintraege = try {
+            json.decodeFromString<List<Eintrag>>(text)
+        } catch (e: Exception) {
+            Log.w(TAG, "Meldung: Eintraege unlesbar (${e.javaClass.simpleName})")
+            return false
+        }
+        if (eintraege.isEmpty()) return false
+        val geteilt = AbgleichWeg.geteilt(c)
+        if (geteilt && AbgleichWeg.geteiltAngemeldet(c) != true) return false
+        if (!geteilt && !RosenwegAnmeldung.angemeldet(c)) return false
+        return try {
+            gesperrt("meldung") {
+                val g = laden(c)
+                // Nur was der Person gehoert, deren Daten hier liegen (geteiltes Telefon: alte Anmeldung)
+                if (g.stand.neu || g.stand.person != person) {
+                    Log.i(TAG, "Meldung: nicht fuer den Stand hier, hole beim naechsten Abgleich")
+                    return@gesperrt false
+                }
+                if (version <= g.stand.version) return@gesperrt true
+                val (s, geaendert) = mitUebernahme {
+                    Abgleicher(UhrAblage(c)).ausMeldung(g.stand, version, vorher, eintraege)
+                }
+                speichern(c, g.copy(stand = s))
+                if (geaendert) anzeigeAuffrischen(c)
+                Log.i(TAG, "Meldung uebernommen: ${eintraege.size} Eintrag/Eintraege, Version ${g.stand.version} -> " +
+                    "${s.version} (gemeldet $version ab $vorher), lokal geaendert: $geaendert")
+                s.version >= version
+            } ?: false
+        } catch (e: Exception) {
+            Log.e(TAG, "Meldung: ${e.javaClass.simpleName}: ${e.message}", e)
+            false
+        }
+    }
+
     private fun durchgang(c: Context, geteilt: Boolean): Ergebnis {
         val ablage = UhrAblage(c)
         val ab = Abgleicher(ablage)

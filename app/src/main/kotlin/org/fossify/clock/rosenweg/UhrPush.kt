@@ -28,7 +28,9 @@ import java.util.concurrent.TimeUnit
  *  - Nach jedem gelungenen Abgleich meldet die Uhr ihr FCM-Token bei der API an (fuer die Person,
  *    die gerade abgleicht; geteiltes Telefon: ueber Rosenweg Geraet). Nur wenn sich Token oder
  *    Person geaendert haben.
- *  - Aendert ein anderes Geraet der Person etwas, kommt {art: "app-daten", version}: sofort abgleichen.
+ *  - Aendert ein anderes Geraet der Person etwas, kommt {art: "app-daten", version, vorher, person,
+ *    eintraege}: die Eintraege sofort uebernehmen (UhrAbgleich.meldungUebernehmen, ohne Netz), dann
+ *    abgleichen. Der Server wiederholt die Meldung, bis dieses Geraet seinen Stand bestaetigt hat.
  *  - Neue Version im App-Katalog der Anlage: {art: "katalog", apps} (Thema "apps-katalog") an den
  *    Rosenweg Updater (sofort statt einmal am Tag).
  *
@@ -128,7 +130,11 @@ object UhrPush {
     fun nachricht(c: Context, daten: Map<String, String>) {
         when (daten["art"]) {
             "app-daten" -> if (daten["app"] == null || daten["app"] == c.packageName) {
-                Log.i(TAG, "Push: Aenderung auf einem anderen Geraet (Version ${daten["version"]}), gleiche ab")
+                // Die Eintraege stehen in der Meldung: sofort uebernehmen (geht auch im Schlaf ohne Netz).
+                // Der Abgleich danach bestaetigt dem Server den Stand, sobald Netz da ist.
+                val da = UhrAbgleich.meldungUebernehmen(c, daten)
+                Log.i(TAG, "Push: Aenderung auf einem anderen Geraet (Version ${daten["version"]}), " +
+                    if (da) "uebernommen" else "gleiche ab")
                 UhrAbgleich.anstossen(c)
             }
             "katalog" -> {

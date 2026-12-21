@@ -270,4 +270,41 @@ class AbgleicherTest {
         assertFalse(wieder.geloescht)
         assertEquals(420, wieder.daten!!["zeit"]!!.jsonPrimitive.int)
     }
+
+    @Test
+    fun meldungMitEintraegenOhneNetz() {
+        val s = Speicher()
+        val a = abgleicher(s)
+        var st = a.uebernehmen(Stand(), an(3, Eintrag("wecker", "x", 500, daten = w(360), version = 3))).first
+        assertEquals(3, st.version)
+
+        // Meldung schliesst an (vorher = 3): neuer Wecker da, Version gilt
+        val neu = Eintrag("wecker", "y", 600, daten = w(1065), version = 4)
+        var (nach, geaendert) = a.ausMeldung(st, 4, 3, listOf(neu))
+        assertTrue(geaendert)
+        assertEquals(4, nach.version)
+        assertEquals(1065, s.wecker["2"]!!["zeit"]!!.jsonPrimitive.int)
+        st = nach
+
+        // Dieselbe Meldung nochmals (der Server wiederholt, bis bestaetigt ist): nichts aendert sich
+        a.ausMeldung(st, 4, 3, listOf(neu)).let { (wieder, g) ->
+            assertFalse(g)
+            assertEquals(st, wieder)
+        }
+        assertEquals(2, s.wecker.size)
+
+        // Luecke (Meldung ab 6, hier erst 4): Eintrag uebernehmen, Version bleibt - der Abgleich holt den Rest
+        a.ausMeldung(st, 7, 6, listOf(Eintrag("wecker", "x", 900, daten = w(400), version = 7))).let { (luecke, g) ->
+            assertTrue(g)
+            assertEquals(4, luecke.version)
+            st = luecke
+        }
+        assertEquals(400, s.wecker["1"]!!["zeit"]!!.jsonPrimitive.int)
+        assertTrue(a.erkennen(st).offene().isEmpty())
+
+        // Lokal noch nicht erkannte Aenderung gewinnt gegen die Meldung
+        s.wecker["1"] = w(410)
+        a.ausMeldung(st, 8, 4, listOf(Eintrag("wecker", "x", 950, daten = w(300), version = 8)))
+        assertEquals(410, s.wecker["1"]!!["zeit"]!!.jsonPrimitive.int)
+    }
 }
