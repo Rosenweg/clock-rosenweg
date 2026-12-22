@@ -22,8 +22,11 @@ import kotlinx.serialization.json.put
 import java.util.concurrent.TimeUnit
 
 /**
- * Push ueber FCM (Entscheid Stefan 08.12.2026: "alle Sachen aus Uhr aktiv synchronisiert", nur FCM,
- * eigenes Firebase-Projekt rosenweg-uhr). Backend: Website api/routes/push-geraete.js, docs/push-fcm.md.
+ * Push ueber FCM (Entscheid Stefan 08.12.2026: "alle Sachen aus Uhr aktiv synchronisiert"; seit
+ * 1.10.11 im gemeinsamen Firebase-Projekt rosenweg-4303 statt im eigenen rosenweg-uhr, Entscheid
+ * 10.12.2026 "ein Projekt fuer alle"). Nach dem Update gibt Firebase ein neues Token aus
+ * (onNewToken), die Uhr meldet es beim naechsten Abgleich an. Backend: Website
+ * api/routes/push-geraete.js, docs/push-fcm.md.
  *
  *  - Nach jedem gelungenen Abgleich meldet die Uhr ihr FCM-Token bei der API an (fuer die Person,
  *    die gerade abgleicht; geteiltes Telefon: ueber Rosenweg Geraet). Nur wenn sich Token oder
