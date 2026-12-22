@@ -8,7 +8,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.detekt)
-    // Push (FCM): app/google-services.json aus dem Firebase-Projekt rosenweg-uhr (Release + .debug)
+    // Push (FCM): app/google-services.json aus dem gemeinsamen Firebase-Projekt rosenweg-4303 (Release + .debug)
     alias(libs.plugins.googleServices)
 }
 

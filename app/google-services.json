@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "650545821995",
-    "project_id": "rosenweg-uhr",
-    "storage_bucket": "rosenweg-uhr.firebasestorage.app"
+    "project_number": "1018125229141",
+    "project_id": "rosenweg-4303",
+    "storage_bucket": "rosenweg-4303.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:650545821995:android:5f42c539c36cf5738e2d6e",
+        "mobilesdk_app_id": "1:1018125229141:android:f944dd5184c12184f7c8dc",
         "android_client_info": {
           "package_name": "ch.rosenweg4303.clock"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBMXapdiTVK-t-ZqJJRVzuB5maF_GSQR70"
+          "current_key": "AIzaSyCKkYIMBRpiKP61nyDQs9iqGxXG9F7F_0g"
         }
       ],
       "services": {
@@ -26,7 +26,7 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:650545821995:android:d8f5282c701286818e2d6e",
+        "mobilesdk_app_id": "1:1018125229141:android:ba9bc4ad22e3903af7c8dc",
         "android_client_info": {
           "package_name": "ch.rosenweg4303.clock.debug"
         }
@@ -34,7 +34,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBMXapdiTVK-t-ZqJJRVzuB5maF_GSQR70"
+          "current_key": "AIzaSyCKkYIMBRpiKP61nyDQs9iqGxXG9F7F_0g"
         }
       ],
       "services": {
