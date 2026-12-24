@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -19,6 +20,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
@@ -61,6 +63,10 @@ object UhrAbgleich {
     private const val ARBEIT_JETZT = "rosenweg-uhr-abgleich"
     private const val ARBEIT_STUENDLICH = "rosenweg-uhr-abgleich-stuendlich"
     private const val ERKENNEN_MS = 2000L
+    private const val SCHLANGE_FRIST_S = 5L
+    private const val SOFORT_WACH_MS = 2 * 60 * 1000L
+    /** Pausen vor den direkten Versuchen nach Schlummern/Ausschalten ([sofort]) */
+    private val SOFORT_VERSUCHE_MS = listOf(0L, 2000L, 5000L, 15_000L)
     const val ANGEMELDET = "ch.rosenweg4303.ANGEMELDET"
     const val ABGEMELDET = "ch.rosenweg4303.ABGEMELDET"
 
@@ -153,17 +159,63 @@ object UhrAbgleich {
         }
     }
 
+    /**
+     * Wecker hier geschlummert oder ausgeschaltet: sofort und direkt abgleichen, nicht ueber den
+     * WorkManager. Am 24.12.2026 blieb ein Schlummern bis zu 8 Minuten in dessen Schlange, das andere
+     * Geraet klingelte weiter. Jetzt ist das Geraet sicher wach (jemand hat eben getippt); der Wakelock
+     * haelt es so, auch wenn der Bildschirm gleich ausgeht. Gelingt es nicht, uebernimmt [anstossen].
+     */
+    fun sofort(ctx: Context) {
+        val c = ctx.applicationContext
+        Thread {
+            val wach = try {
+                c.getSystemService(PowerManager::class.java)
+                    ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "rosenweg-uhr:sofort")
+                    ?.apply { acquire(SOFORT_WACH_MS) }
+            } catch (e: Exception) {
+                Log.w(TAG, "sofort: kein Wakelock (${e.javaClass.simpleName})")
+                null
+            }
+            try {
+                // Zuerst merken (auch offline, mit dem richtigen Zeitpunkt)
+                erkennenJetzt(c)
+                for (warten in SOFORT_VERSUCHE_MS) {
+                    Thread.sleep(warten)
+                    val e = abgleichen(c)
+                    if (e !is Ergebnis.Fehler || !e.nochmal) return@Thread
+                }
+                Log.w(TAG, "sofort: nicht gelungen, weiter ueber WorkManager")
+                anstossen(c)
+            } catch (e: Exception) {
+                Log.e(TAG, "sofort: ${e.javaClass.simpleName}: ${e.message}", e)
+                anstossen(c)
+            } finally {
+                if (wach?.isHeld == true) wach.release()
+            }
+        }.start()
+    }
+
     /** Abgleich bald ausfuehren (wartet auf Netz) und den stuendlichen einrichten. */
     fun anstossen(c: Context) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            // die Schlange nachsehen blockiert kurz
+            Thread { anstossen(c) }.start()
+            return
+        }
         if (!aktiv(c)) return
         val netz = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
         val wm = WorkManager.getInstance(c)
-        wm.enqueueUniqueWork(
-            // Nicht REPLACE: das brach einen laufenden Abgleich ab (WorkerStoppedException), dessen Faden
-            // aber weiterlief und die Sperre hielt. Danach anhaengen genuegt: er erkennt dann neu.
-            ARBEIT_JETZT, ExistingWorkPolicy.APPEND_OR_REPLACE,
-            OneTimeWorkRequestBuilder<Arbeit>().setConstraints(netz).build()
-        )
+        val zustaende = try {
+            wm.getWorkInfosForUniqueWork(ARBEIT_JETZT).get(SCHLANGE_FRIST_S, TimeUnit.SECONDS).map { it.state }
+        } catch (e: Exception) {
+            Log.w(TAG, "Schlange nicht lesbar (${e.javaClass.simpleName}), haenge an")
+            listOf(WorkInfo.State.RUNNING)
+        }
+        Schlange.einreihen(zustaende)?.let {
+            wm.enqueueUniqueWork(
+                ARBEIT_JETZT, it, OneTimeWorkRequestBuilder<Arbeit>().setConstraints(netz).build()
+            )
+        }
         wm.enqueueUniquePeriodicWork(
             ARBEIT_STUENDLICH, ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<Arbeit>(1, TimeUnit.HOURS).setConstraints(netz).build()
