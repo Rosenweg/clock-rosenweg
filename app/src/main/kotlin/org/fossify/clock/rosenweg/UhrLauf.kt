@@ -236,7 +236,7 @@ object UhrLauf {
             put("um", sekunde(jetzt()))
             if (bis > 0) put("bis", sekunde(bis))
         })
-        UhrAbgleich.lokalGeaendert(c)
+        UhrAbgleich.sofort(c)   // andere Geraete klingeln gerade: nicht in die Schlange
     }
 
     /** Von einem anderen Geraet: klingelt derselbe Wecker hier gerade, hier genauso beenden. */
