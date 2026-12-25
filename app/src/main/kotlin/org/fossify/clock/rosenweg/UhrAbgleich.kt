@@ -164,12 +164,11 @@ object UhrAbgleich {
     private val klingelnLaeuft = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /**
-     * Ein Wecker klingelt hier: gleich abgleichen und alle 30 s wieder, bis er endet. So liegt schon ein
-     * gueltiges Token bereit (es gilt 5 Minuten), wenn jemand schlummert oder abstellt; am 25.12.2026 war
-     * es beim zweiten Klingeln abgelaufen, und auf dem Sperrbildschirm (Doze bis zum Entsperren) gab es
-     * kein neues. Und geht eine Meldung verloren, merkt dieses Geraet trotzdem, dass anderswo
-     * abgestellt wurde. Das Token holt die Begleit-App; im Schlaf hat sie nur mit der Akku-Ausnahme
-     * Netz ([AkkuHinweis]).
+     * Ein Wecker klingelt hier: gleich abgleichen und alle 30 s wieder, bis er endet. Gelingt es, liegt
+     * ein gueltiges Token bereit (es gilt 5 Minuten), wenn jemand schlummert oder abstellt; am 25.12.2026
+     * fehlte es beim zweiten Klingeln. Und geht eine Meldung verloren, merkt dieses Geraet trotzdem, dass
+     * anderswo abgestellt wurde. Bekommt die Uhr kein Token (Begleit-App ohne Netz), bleibt es wie ohne
+     * diesen Abgleich; warum das beim Klingeln vorkommt, ist noch nicht gemessen.
      */
     fun waehrendKlingeln(ctx: Context) {
         val c = ctx.applicationContext

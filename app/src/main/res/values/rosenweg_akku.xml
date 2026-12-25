@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Rosenweg: Hinweis auf die Akku-Ausnahme der Begleit-App (rosenweg/AkkuHinweis.kt) -->
-    <string name="rosenweg_akku_hinweis" translatable="false">Damit Schlummern und Abstellen auch vom Sperrbildschirm auf deinen anderen Geräten ankommt, braucht «Rosenweg Anmeldung» eine Ausnahme vom Akku-Sparen. Öffne die App und tippe dort auf «Ausnahme erlauben».</string>
-    <string name="rosenweg_akku_oeffnen" translatable="false">Öffnen</string>
-</resources>
