@@ -19,6 +19,7 @@ import org.fossify.clock.helpers.ALARM_ID
 import org.fossify.clock.helpers.ALARM_NOTIFICATION_ID
 import org.fossify.clock.helpers.AlarmNotificationHelper
 import org.fossify.clock.models.Alarm
+import org.fossify.clock.rosenweg.UhrAbgleich
 import org.fossify.commons.helpers.SILENT
 import kotlin.time.Duration.Companion.seconds
 
@@ -108,6 +109,7 @@ class AlarmService : Service() {
         }
 
         startAlarmEffects(newAlarm)
+        UhrAbgleich.waehrendKlingeln(this)   // Rosenweg: Token bereit, andere Geraete im Blick
         startAutoDismiss(config.alarmMaxReminderSecs)
     }
 

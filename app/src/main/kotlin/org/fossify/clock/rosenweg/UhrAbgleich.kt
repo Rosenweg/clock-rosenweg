@@ -33,6 +33,7 @@ import org.fossify.clock.extensions.goAsync
 import org.fossify.clock.extensions.updateWidgets
 import org.fossify.clock.models.AlarmEvent
 import org.fossify.clock.models.TimerEvent
+import org.fossify.clock.services.AlarmService
 import org.greenrobot.eventbus.EventBus
 import java.util.concurrent.TimeUnit
 
@@ -66,7 +67,8 @@ object UhrAbgleich {
     private const val SCHLANGE_FRIST_S = 5L
     private const val SOFORT_WACH_MS = 2 * 60 * 1000L
     /** Pausen vor den direkten Versuchen nach Schlummern/Ausschalten ([sofort]) */
-    private val SOFORT_VERSUCHE_MS = listOf(0L, 2000L, 5000L, 15_000L)
+    private val SOFORT_VERSUCHE_MS = listOf(0L, 2000L, 5000L, 15_000L, 30_000L)
+    private const val KLINGELN_TAKT_MS = 30_000L
     const val ANGEMELDET = "ch.rosenweg4303.ANGEMELDET"
     const val ABGEMELDET = "ch.rosenweg4303.ABGEMELDET"
 
@@ -157,6 +159,34 @@ object UhrAbgleich {
             erkennenLauf = r
             hand.postDelayed(r, ERKENNEN_MS)
         }
+    }
+
+    private val klingelnLaeuft = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Ein Wecker klingelt hier: gleich abgleichen und alle 30 s wieder, bis er endet. So liegt schon ein
+     * gueltiges Token bereit (es gilt 5 Minuten), wenn jemand schlummert oder abstellt; am 25.12.2026 war
+     * es beim zweiten Klingeln abgelaufen, und auf dem Sperrbildschirm (Doze bis zum Entsperren) gab es
+     * kein neues. Und geht eine Meldung verloren, merkt dieses Geraet trotzdem, dass anderswo
+     * abgestellt wurde. Das Token holt die Begleit-App; im Schlaf hat sie nur mit der Akku-Ausnahme
+     * Netz ([AkkuHinweis]).
+     */
+    fun waehrendKlingeln(ctx: Context) {
+        val c = ctx.applicationContext
+        if (!klingelnLaeuft.compareAndSet(false, true)) return
+        Thread {
+            try {
+                while (AlarmService.klingelt != null) {
+                    abgleichen(c)
+                    val bis = System.currentTimeMillis() + KLINGELN_TAKT_MS
+                    while (AlarmService.klingelt != null && System.currentTimeMillis() < bis) Thread.sleep(500)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "waehrendKlingeln: ${e.javaClass.simpleName}")
+            } finally {
+                klingelnLaeuft.set(false)
+            }
+        }.start()
     }
 
     /**
