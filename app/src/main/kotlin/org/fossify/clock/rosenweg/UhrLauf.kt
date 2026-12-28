@@ -60,7 +60,7 @@ object UhrLauf {
     private val hand = Handler(Looper.getMainLooper())
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun jetzt() = System.currentTimeMillis()
-    private fun sekunde(ms: Long) = (ms + 500) / 1000 * 1000
+    internal fun sekunde(ms: Long) = (ms + 500) / 1000 * 1000
 
     private fun lesen(c: Context, k: String): JsonObject? = try {
         prefs(c).getString(k, null)?.let { kotlinx.serialization.json.Json.parseToJsonElement(it) as? JsonObject }
@@ -258,8 +258,8 @@ object UhrLauf {
         when (d.text("aktion")) {
             "aus" -> c.alarmController.stopAlarm(weckerId, vonAnderem = true)
             "schlummern" -> {
-                val min = (((d.zahl("bis") ?: return) - jetzt() + 59_999) / 60_000).toInt()
-                if (min > 0) c.alarmController.snoozeAlarm(weckerId, min, vonAnderem = true)
+                val bis = d.zahl("bis") ?: return
+                if (bis > jetzt()) c.alarmController.schlummernBis(weckerId, bis)
                 else c.alarmController.stopAlarm(weckerId, vonAnderem = true)
             }
         }
