@@ -94,9 +94,9 @@ class RosenwegKontoActivity : Activity() {
                 gravity = Gravity.TOP
                 setPadding(rand, rand, rand, rand)
                 addView(TextView(context).apply {
-                    text = "Deine Wecker, Weltuhren und Timer gehören dir: Rosenweg Uhr gleicht sie mit dem " +
-                        "Rosenweg ab, damit sie auf allen deinen Geräten gleich sind – auf dem eigenen Handy " +
-                        "und an jedem geteilten Telefon, an dem du dich anmeldest. Ohne Netz geht alles " +
+                    text = "Ihre Wecker, Weltuhren und Timer gehören Ihnen: Rosenweg Uhr gleicht sie mit dem " +
+                        "Rosenweg ab, damit sie auf allen Ihren Geräten gleich sind – auf dem eigenen Handy " +
+                        "und an jedem geteilten Telefon, an dem Sie sich anmelden. Ohne Netz geht alles " +
                         "weiter, abgeglichen wird später. Die Stoppuhr bleibt auf dem Gerät."
                     setPadding(0, 0, 0, dp(24))
                 })
@@ -163,7 +163,7 @@ class RosenwegKontoActivity : Activity() {
 
     private fun abmelden() {
         val offen = UhrAbgleich.offen(this)
-        val text = "Aus Rosenweg Uhr abmelden? Deine Wecker bleiben auf diesem Handy, werden aber nicht " +
+        val text = "Aus Rosenweg Uhr abmelden? Ihre Wecker bleiben auf diesem Handy, werden aber nicht " +
             "mehr abgeglichen." +
             (if (offen > 0) "\n\nAchtung: $offen Änderung(en) sind noch nicht abgeglichen." else "")
         AlertDialog.Builder(this)

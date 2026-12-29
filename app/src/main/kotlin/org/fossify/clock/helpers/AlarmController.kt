@@ -157,11 +157,20 @@ class AlarmController(
      * @param alarmId The ID of the alarm to snooze.
      * @param snoozeMinutes The number of minutes from now until the alarm should ring again.
      */
-    fun snoozeAlarm(alarmId: Int, snoozeMinutes: Int, vonAnderem: Boolean = false) {
-        if (!vonAnderem) {
-            val bis = System.currentTimeMillis() + snoozeMinutes * DateUtils.MINUTE_IN_MILLIS
-            UhrLauf.klingelnBeendet(context, alarmId, "schlummern", bis)
-        }
+    fun snoozeAlarm(alarmId: Int, snoozeMinutes: Int) {
+        // Ganze Sekunde wie im Abgleich (UhrLauf): sonst klingelte es hier kurz vor dem gemerkten Zeitpunkt
+        // und AlarmReceiver hielte den Wecker noch fuer geschlummert
+        val bis = UhrLauf.sekunde(System.currentTimeMillis() + snoozeMinutes * DateUtils.MINUTE_IN_MILLIS)
+        UhrLauf.klingelnBeendet(context, alarmId, "schlummern", bis)
+        schlummernBis(alarmId, bis)
+    }
+
+    /**
+     * Rosenweg: schlummern bis genau [bis] (Wanduhr). Auch fuer das Schlummern von einem anderen Geraet:
+     * frueher in ganze Minuten aufgerundet, dieses Geraet klingelte dann bis zu 1 Minute nach dem
+     * anderen (gemessen 28.12.2026: 10:04:27 statt 10:03:27).
+     */
+    fun schlummernBis(alarmId: Int, bis: Long) {
         sendIntentToService(AlarmService.ACTION_STOP_ALARM, alarmId)
         bus.post(AlarmEvent.Stopped(alarmId))
 
@@ -169,11 +178,7 @@ class AlarmController(
             val alarm = db.getAlarmWithId(alarmId)
             // TODO: This works but it is very rudimentary. Snoozed alarms are not being tracked.
             if (alarm != null) {
-                val triggerTimeMillis = Calendar.getInstance()
-                    .apply { add(Calendar.MINUTE, snoozeMinutes) }
-                    .timeInMillis
-
-                context.setupAlarmClock(alarm = alarm, triggerTimeMillis = triggerTimeMillis)
+                context.setupAlarmClock(alarm = alarm, triggerTimeMillis = bis)
             }
 
             notifyObservers()
